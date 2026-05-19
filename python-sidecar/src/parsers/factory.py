@@ -7,6 +7,8 @@ from .base import BaseParser, ParsedContent
 from .pdf_parser import PDFParser
 from .markdown_parser import MarkdownParser
 from .code_parser import CodeParser
+from .image_parser import ImageParser
+from .audio_parser import AudioParser
 
 
 class ParserFactory:
@@ -14,9 +16,12 @@ class ParserFactory:
     
     # File extension to parser mapping
     PARSERS = {
+        # Documents
         '.pdf': PDFParser,
         '.md': MarkdownParser,
         '.markdown': MarkdownParser,
+        
+        # Code
         '.py': CodeParser,
         '.js': CodeParser,
         '.ts': CodeParser,
@@ -28,6 +33,23 @@ class ParserFactory:
         '.cpp': CodeParser,
         '.c': CodeParser,
         '.h': CodeParser,
+        
+        # Images
+        '.jpg': ImageParser,
+        '.jpeg': ImageParser,
+        '.png': ImageParser,
+        '.gif': ImageParser,
+        '.bmp': ImageParser,
+        '.tiff': ImageParser,
+        '.webp': ImageParser,
+        
+        # Audio
+        '.mp3': AudioParser,
+        '.wav': AudioParser,
+        '.ogg': AudioParser,
+        '.flac': AudioParser,
+        '.m4a': AudioParser,
+        '.aac': AudioParser,
     }
     
     @classmethod
