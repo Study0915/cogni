@@ -6,6 +6,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
+from .api.health import router as health_router
+from .api.ingest import router as ingest_router
+
 app = FastAPI(
     title="Cogni Sidecar",
     description="AI processing backend for Cogni",
@@ -21,17 +24,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Include routers
+app.include_router(health_router, tags=["health"])
+app.include_router(ingest_router, prefix="/api", tags=["ingest"])
+
 
 @app.get("/")
 async def root():
     """Root endpoint"""
-    return {"message": "Cogni Sidecar is running"}
-
-
-@app.get("/health")
-async def health_check():
-    """Health check endpoint"""
-    return {"status": "healthy", "version": "0.1.0"}
+    return {
+        "message": "Cogni Sidecar is running",
+        "version": "0.1.0",
+        "docs": "/docs"
+    }
 
 
 @app.post("/api/greet")
