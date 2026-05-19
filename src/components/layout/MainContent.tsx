@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { useAppStore } from "../../stores/appStore";
+import { GraphView } from "../graph/GraphView";
+import { TimelineView } from "../timeline/TimelineView";
 
 export function MainContent() {
   const { currentView } = useAppStore();
@@ -181,55 +183,7 @@ function KnowledgeView() {
   );
 }
 
-function GraphView() {
-  return (
-    <div className="animate-fadeIn">
-      <div className="mb-8">
-        <h2 className="text-3xl font-bold gradient-text mb-2" style={{ fontFamily: 'var(--font-display)' }}>
-          Knowledge Graph
-        </h2>
-        <p style={{ color: 'var(--cogni-text-secondary)' }}>
-          Visualize connections between your knowledge items.
-        </p>
-      </div>
-      <div className="h-[500px] rounded-2xl flex items-center justify-center" style={{ background: 'var(--cogni-bg-surface)', border: '1px solid var(--cogni-border)' }}>
-        <div className="text-center">
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--cogni-text-muted)" strokeWidth="1" className="mx-auto mb-4">
-            <circle cx="12" cy="12" r="3" />
-            <circle cx="4" cy="6" r="2" />
-            <circle cx="20" cy="6" r="2" />
-            <circle cx="4" cy="18" r="2" />
-            <circle cx="20" cy="18" r="2" />
-            <line x1="9.5" y1="10.5" x2="5.5" y2="7.5" />
-            <line x1="14.5" y1="10.5" x2="18.5" y2="7.5" />
-            <line x1="9.5" y1="13.5" x2="5.5" y2="16.5" />
-            <line x1="14.5" y1="13.5" x2="18.5" y2="16.5" />
-          </svg>
-          <p style={{ color: 'var(--cogni-text-muted)' }}>Graph visualization will appear here</p>
-          <p className="text-sm mt-2" style={{ color: 'var(--cogni-text-muted)' }}>Add knowledge items to see connections</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
-function TimelineView() {
-  return (
-    <div className="animate-fadeIn">
-      <div className="mb-8">
-        <h2 className="text-3xl font-bold gradient-text mb-2" style={{ fontFamily: 'var(--font-display)' }}>
-          Timeline
-        </h2>
-        <p style={{ color: 'var(--cogni-text-secondary)' }}>View your knowledge acquisition over time.</p>
-      </div>
-      <div className="space-y-4">
-        <div className="p-6 rounded-xl" style={{ background: 'var(--cogni-bg-surface)', border: '1px solid var(--cogni-border)' }}>
-          <p style={{ color: 'var(--cogni-text-muted)' }}>Timeline view coming soon. Add knowledge items to see your learning journey.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function SettingsView() {
   return (
