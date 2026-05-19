@@ -1,89 +1,185 @@
+/* Cogni - AI Second Brain */
+/* Design Direction: Neural Network / Cognitive Science inspired */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 400;
+  /* Neural Network Color Palette */
+  --cogni-bg-deep: #0a0a0f;
+  --cogni-bg-surface: #12121a;
+  --cogni-bg-elevated: #1a1a25;
+  --cogni-bg-hover: #222233;
+  
+  /* Synaptic Glow Colors */
+  --cogni-synapse-cyan: #00d4ff;
+  --cogni-synapse-purple: #a855f7;
+  --cogni-synapse-pink: #ec4899;
+  --cogni-synapse-green: #10b981;
+  
+  /* Text */
+  --cogni-text-primary: #e4e4ef;
+  --cogni-text-secondary: #8888a0;
+  --cogni-text-muted: #555570;
+  
+  /* Borders */
+  --cogni-border: #1f1f30;
+  --cogni-border-active: #2d2d45;
+  
+  /* Fonts */
+  --font-display: 'Outfit', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
 
-  color: #0f0f0f;
-  background-color: #f6f6f6;
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-display);
+  background: var(--cogni-bg-deep);
+  color: var(--cogni-text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #f6f6f6;
-    background-color: #1a1a2e;
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cogni-border-active);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cogni-text-muted);
+}
+
+/* Neural Grid Background */
+.neural-grid {
+  background-image: 
+    radial-gradient(circle at 1px 1px, var(--cogni-border) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Synapse Glow Effect */
+.synapse-glow {
+  box-shadow: 
+    0 0 20px rgba(0, 212, 255, 0.15),
+    0 0 40px rgba(0, 212, 255, 0.05);
+}
+
+.synapse-glow-purple {
+  box-shadow: 
+    0 0 20px rgba(168, 85, 247, 0.15),
+    0 0 40px rgba(168, 85, 247, 0.05);
+}
+
+/* Pulse Animation */
+@keyframes pulse-synapse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animate-pulse-synapse {
+  animation: pulse-synapse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Thinking Animation */
+@keyframes thinking {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.thinking-gradient {
+  background: linear-gradient(
+    90deg,
+    var(--cogni-bg-elevated) 0%,
+    var(--cogni-bg-hover) 50%,
+    var(--cogni-bg-elevated) 100%
+  );
+  background-size: 200% 200%;
+  animation: thinking 1.5s ease infinite;
+}
+
+/* Fade In Animation */
+@keyframes fadeIn {
+  from { 
+    opacity: 0; 
+    transform: translateY(10px); 
+  }
+  to { 
+    opacity: 1; 
+    transform: translateY(0); 
   }
 }
 
-.container {
-  margin: 0;
-  padding-top: 10vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out forwards;
 }
 
-.row {
-  display: flex;
-  justify-content: center;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-
-a:hover {
-  color: #535bf2;
-}
-
-h1 {
-  text-align: center;
-}
-
-input,
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  color: #0f0f0f;
-  background-color: #ffffff;
-  transition: border-color 0.25s;
-  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
-}
-
-button {
-  cursor: pointer;
-}
-
-button:hover {
-  border-color: #646cff;
-}
-
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: dark) {
-  input,
-  button {
-    color: #ffffff;
-    background-color: #0f0f0f98;
+/* Slide In Animation */
+@keyframes slideInRight {
+  from { 
+    opacity: 0; 
+    transform: translateX(20px); 
   }
+  to { 
+    opacity: 1; 
+    transform: translateX(0); 
+  }
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.3s ease-out forwards;
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: linear-gradient(135deg, var(--cogni-synapse-cyan), var(--cogni-synapse-purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Glass Effect */
+.glass {
+  background: rgba(18, 18, 26, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Hover Lift */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Selection Highlight */
+::selection {
+  background: rgba(0, 212, 255, 0.3);
+  color: white;
 }
