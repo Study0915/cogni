@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "cogni-sidecar"
+version = "0.1.0"
+description = "Cogni Python Sidecar - AI processing backend"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi==0.109.0",
+    "uvicorn==0.27.0",
+    "pydantic==2.5.3",
+    "sqlalchemy==2.0.25",
+    "chromadb==0.4.22",
+    "openai==1.12.0",
+    "litellm==1.26.8",
+    "pymupdf==1.23.21",
+    "pdfplumber==0.10.3",
+    "python-multipart==0.0.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+    "mypy>=1.8.0",
+]
