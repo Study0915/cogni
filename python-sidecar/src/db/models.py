@@ -8,6 +8,8 @@ from datetime import datetime
 import uuid
 import enum
 
+from .database import Base
+
 
 class ContentType(str, enum.Enum):
     """Content type enum"""

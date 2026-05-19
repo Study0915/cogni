@@ -4,15 +4,28 @@ Cogni Python Sidecar - AI processing backend
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
 import uvicorn
 
 from .api.health import router as health_router
 from .api.ingest import router as ingest_router
+from .db.database import init_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Initialize database on startup"""
+    print("Initializing database...")
+    init_db()
+    print("Database initialized!")
+    yield
+
 
 app = FastAPI(
     title="Cogni Sidecar",
     description="AI processing backend for Cogni",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # Configure CORS
