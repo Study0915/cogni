@@ -25,10 +25,18 @@ def get_llm_client() -> LLMClient:
     global llm_client
     if llm_client is None:
         try:
-            llm_client = LLMClient()
+            from ..core.config import settings
+            llm_client = LLMClient(
+                provider=settings.DEFAULT_LLM_PROVIDER,
+                model=settings.DEFAULT_LLM_MODEL
+            )
             if not llm_client.is_configured():
+                print("Warning: LLM API key not configured, using mock client")
                 llm_client = MockLLMClient()
-        except:
+            else:
+                print(f"Using {settings.DEFAULT_LLM_PROVIDER} with model {settings.DEFAULT_LLM_MODEL}")
+        except Exception as e:
+            print(f"Error initializing LLM client: {e}")
             llm_client = MockLLMClient()
     return llm_client
 

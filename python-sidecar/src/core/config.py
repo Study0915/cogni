@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     DEEPSEEK_API_KEY: Optional[str] = None
     
     # Default LLM Provider
-    DEFAULT_LLM_PROVIDER: str = "openai"
-    DEFAULT_LLM_MODEL: str = "gpt-3.5-turbo"
+    DEFAULT_LLM_PROVIDER: str = "deepseek"
+    DEFAULT_LLM_MODEL: str = "deepseek-chat"
     
     # Database Settings
     DATABASE_URL: str = "sqlite:///./cogni.db"
