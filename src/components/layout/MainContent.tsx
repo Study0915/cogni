@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { useAppStore } from "../../stores/appStore";
 import { GraphView } from "../graph/GraphView";
 import { TimelineView } from "../timeline/TimelineView";
+import { InsightsView } from "../insights/InsightsView";
 
 export function MainContent() {
   const { currentView } = useAppStore();
@@ -15,6 +16,7 @@ export function MainContent() {
         {currentView === "knowledge" && <KnowledgeView />}
         {currentView === "graph" && <GraphView />}
         {currentView === "timeline" && <TimelineView />}
+        {currentView === "insights" && <InsightsView />}
         {currentView === "settings" && <SettingsView />}
       </div>
     </main>

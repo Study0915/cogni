@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type ViewType = "knowledge" | "graph" | "timeline" | "settings";
+export type ViewType = "knowledge" | "graph" | "timeline" | "insights" | "settings";
 
 interface AppState {
   // Current view
