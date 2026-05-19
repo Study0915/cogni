@@ -3,6 +3,7 @@ import { useAppStore } from "../../stores/appStore";
 import { GraphView } from "../graph/GraphView";
 import { TimelineView } from "../timeline/TimelineView";
 import { InsightsView } from "../insights/InsightsView";
+import { SettingsView } from "../settings/SettingsView";
 
 export function MainContent() {
   const { currentView } = useAppStore();
@@ -181,31 +182,6 @@ function KnowledgeView() {
           </p>
         </div>
       )}
-    </div>
-  );
-}
-
-
-
-function SettingsView() {
-  return (
-    <div className="animate-fadeIn">
-      <div className="mb-8">
-        <h2 className="text-3xl font-bold gradient-text mb-2" style={{ fontFamily: 'var(--font-display)' }}>
-          Settings
-        </h2>
-        <p style={{ color: 'var(--cogni-text-secondary)' }}>Configure your Cogni experience.</p>
-      </div>
-      <div className="space-y-4">
-        <div className="p-6 rounded-xl" style={{ background: 'var(--cogni-bg-surface)', border: '1px solid var(--cogni-border)' }}>
-          <h3 className="font-semibold mb-2" style={{ color: 'var(--cogni-text-primary)', fontFamily: 'var(--font-display)' }}>API Configuration</h3>
-          <p className="text-sm" style={{ color: 'var(--cogni-text-secondary)' }}>Configure your LLM API keys (OpenAI, DeepSeek, Claude)</p>
-        </div>
-        <div className="p-6 rounded-xl" style={{ background: 'var(--cogni-bg-surface)', border: '1px solid var(--cogni-border)' }}>
-          <h3 className="font-semibold mb-2" style={{ color: 'var(--cogni-text-primary)', fontFamily: 'var(--font-display)' }}>Appearance</h3>
-          <p className="text-sm" style={{ color: 'var(--cogni-text-secondary)' }}>Customize the app appearance and theme</p>
-        </div>
-      </div>
     </div>
   );
 }
