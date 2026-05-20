@@ -5,6 +5,7 @@ import { ChatPanel } from "./components/layout/ChatPanel";
 import { SearchModal } from "./components/search/SearchModal";
 import { KnowledgeDetail } from "./components/knowledge/KnowledgeDetail";
 import { WelcomePage } from "./components/welcome/WelcomePage";
+import { ToastProvider } from "./components/ui/Toast";
 import { useAppStore } from "./stores/appStore";
 
 function App() {
@@ -63,33 +64,35 @@ function App() {
   };
 
   return (
-    <div
-      className="flex h-screen"
-      style={{
-        background: "var(--cogni-bg-deep)",
-        color: "var(--cogni-text-primary)",
-      }}
-    >
-      <Sidebar />
-      <MainContent />
-      <ChatPanel />
+    <ToastProvider>
+      <div
+        className="flex h-screen"
+        style={{
+          background: "var(--cogni-bg-deep)",
+          color: "var(--cogni-text-primary)",
+        }}
+      >
+        <Sidebar />
+        <MainContent />
+        <ChatPanel />
 
-      {/* Search Modal */}
-      <SearchModal
-        isOpen={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onSelect={handleSearchSelect}
-      />
+        {/* Search Modal */}
+        <SearchModal
+          isOpen={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onSelect={handleSearchSelect}
+        />
 
-      {/* Knowledge Detail Modal */}
-      <KnowledgeDetail
-        itemId={selectedItemId}
-        onClose={() => setSelectedItemId(null)}
-      />
+        {/* Knowledge Detail Modal */}
+        <KnowledgeDetail
+          itemId={selectedItemId}
+          onClose={() => setSelectedItemId(null)}
+        />
 
-      {/* Welcome Page */}
-      {showWelcome && <WelcomePage onDismiss={handleDismissWelcome} />}
-    </div>
+        {/* Welcome Page */}
+        {showWelcome && <WelcomePage onDismiss={handleDismissWelcome} />}
+      </div>
+    </ToastProvider>
   );
 }
 
