@@ -4,12 +4,27 @@ import { MainContent } from "./components/layout/MainContent";
 import { ChatPanel } from "./components/layout/ChatPanel";
 import { SearchModal } from "./components/search/SearchModal";
 import { KnowledgeDetail } from "./components/knowledge/KnowledgeDetail";
+import { WelcomePage } from "./components/welcome/WelcomePage";
 import { useAppStore } from "./stores/appStore";
 
 function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [showWelcome, setShowWelcome] = useState(false);
   const { toggleChat } = useAppStore();
+
+  // Check if first visit
+  useEffect(() => {
+    const hasVisited = localStorage.getItem("cogni-visited");
+    if (!hasVisited) {
+      setShowWelcome(true);
+    }
+  }, []);
+
+  const handleDismissWelcome = () => {
+    setShowWelcome(false);
+    localStorage.setItem("cogni-visited", "true");
+  };
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -29,11 +44,19 @@ function App() {
         e.preventDefault();
         // TODO: Open new item dialog
       }
+      // Escape: Close modals
+      if (e.key === "Escape") {
+        if (searchOpen) {
+          setSearchOpen(false);
+        } else if (selectedItemId) {
+          setSelectedItemId(null);
+        }
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggleChat]);
+  }, [toggleChat, searchOpen, selectedItemId]);
 
   const handleSearchSelect = (item: any) => {
     setSelectedItemId(item.id);
@@ -63,6 +86,9 @@ function App() {
         itemId={selectedItemId}
         onClose={() => setSelectedItemId(null)}
       />
+
+      {/* Welcome Page */}
+      {showWelcome && <WelcomePage onDismiss={handleDismissWelcome} />}
     </div>
   );
 }
