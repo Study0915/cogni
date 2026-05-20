@@ -1,6 +1,8 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useAppStore } from "../../stores/appStore";
 import { invoke } from "@tauri-apps/api/core";
+import { VirtualGrid } from "../ui/VirtualList";
+import { itemCache } from "../../utils/cache";
 
 interface KnowledgeItem {
   id: string;
@@ -353,79 +355,100 @@ export function KnowledgeView() {
           ))}
         </div>
       ) : items.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map((item, index) => (
-            <div
-              key={item.id}
-              className="p-5 rounded-xl hover-lift cursor-pointer animate-fadeIn"
-              style={{
-                background: "var(--cogni-bg-surface)",
-                border: `1px solid ${selectedItem === item.id ? "var(--cogni-synapse-cyan)" : "var(--cogni-border)"}`,
-                animationDelay: `${index * 50}ms`,
-                boxShadow: selectedItem === item.id ? "0 0 20px rgba(0, 212, 255, 0.15)" : "none",
-              }}
-              onClick={() => {
-                setSelectedItem(item.id);
-                setSelectedItemId(item.id);
-              }}
-              onMouseEnter={(e) => {
-                if (selectedItem !== item.id) {
-                  e.currentTarget.style.borderColor = "var(--cogni-border-active)";
-                  e.currentTarget.style.transform = "translateY(-2px)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (selectedItem !== item.id) {
-                  e.currentTarget.style.borderColor = "var(--cogni-border)";
-                  e.currentTarget.style.transform = "translateY(0)";
-                }
-              }}
-            >
-              <div className="flex items-start gap-4">
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
-                  style={{
-                    background: `${getTypeColor(item.content_type)}20`,
-                  }}
-                >
-                  <span className="text-2xl">{getFileIcon(item.content_type)}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3
-                    className="font-medium truncate mb-1"
-                    style={{
-                      color: "var(--cogni-text-primary)",
-                      fontFamily: "var(--font-display)",
-                    }}
-                  >
-                    {item.title}
-                  </h3>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="text-xs px-2 py-0.5 rounded-full"
-                      style={{
-                        background: `${getTypeColor(item.content_type)}15`,
-                        color: getTypeColor(item.content_type),
-                        fontFamily: "var(--font-mono)",
-                      }}
-                    >
-                      {item.content_type}
-                    </span>
-                    <span
-                      className="text-xs"
-                      style={{
-                        color: "var(--cogni-text-muted)",
-                        fontFamily: "var(--font-mono)",
-                      }}
-                    >
-                      {formatDate(item.created_at)}
-                    </span>
+        items.length > 50 ? (
+          // Use virtual scrolling for large lists
+          <VirtualGrid
+            items={items}
+            columns={3}
+            itemHeight={120}
+            containerHeight={600}
+            gap={16}
+            renderItem={(item, index) => (
+              <div
+                className="p-5 rounded-xl hover-lift cursor-pointer"
+                style={{
+                  background: "var(--cogni-bg-surface)",
+                  border: `1px solid ${selectedItem === item.id ? "var(--cogni-synapse-cyan)" : "var(--cogni-border)"}`,
+                  boxShadow: selectedItem === item.id ? "0 0 20px rgba(0, 212, 255, 0.15)" : "none",
+                }}
+                onClick={() => {
+                  setSelectedItem(item.id);
+                  setSelectedItemId(item.id);
+                }}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${getTypeColor(item.content_type)}20` }}>
+                    <span className="text-2xl">{getFileIcon(item.content_type)}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-medium truncate mb-1" style={{ color: "var(--cogni-text-primary)", fontFamily: "var(--font-display)" }}>
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: `${getTypeColor(item.content_type)}15`, color: getTypeColor(item.content_type), fontFamily: "var(--font-mono)" }}>
+                        {item.content_type}
+                      </span>
+                      <span className="text-xs" style={{ color: "var(--cogni-text-muted)", fontFamily: "var(--font-mono)" }}>
+                        {formatDate(item.created_at)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            )}
+          />
+        ) : (
+          // Regular grid for smaller lists
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {items.map((item, index) => (
+              <div
+                key={item.id}
+                className="p-5 rounded-xl hover-lift cursor-pointer animate-fadeIn"
+                style={{
+                  background: "var(--cogni-bg-surface)",
+                  border: `1px solid ${selectedItem === item.id ? "var(--cogni-synapse-cyan)" : "var(--cogni-border)"}`,
+                  animationDelay: `${index * 50}ms`,
+                  boxShadow: selectedItem === item.id ? "0 0 20px rgba(0, 212, 255, 0.15)" : "none",
+                }}
+                onClick={() => {
+                  setSelectedItem(item.id);
+                  setSelectedItemId(item.id);
+                }}
+                onMouseEnter={(e) => {
+                  if (selectedItem !== item.id) {
+                    e.currentTarget.style.borderColor = "var(--cogni-border-active)";
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (selectedItem !== item.id) {
+                    e.currentTarget.style.borderColor = "var(--cogni-border)";
+                    e.currentTarget.style.transform = "translateY(0)";
+                  }
+                }}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${getTypeColor(item.content_type)}20` }}>
+                    <span className="text-2xl">{getFileIcon(item.content_type)}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-medium truncate mb-1" style={{ color: "var(--cogni-text-primary)", fontFamily: "var(--font-display)" }}>
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: `${getTypeColor(item.content_type)}15`, color: getTypeColor(item.content_type), fontFamily: "var(--font-mono)" }}>
+                        {item.content_type}
+                      </span>
+                      <span className="text-xs" style={{ color: "var(--cogni-text-muted)", fontFamily: "var(--font-mono)" }}>
+                        {formatDate(item.created_at)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
       ) : (
         /* Empty State */
         <div className="text-center py-16">
