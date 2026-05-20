@@ -9,6 +9,9 @@ from .markdown_parser import MarkdownParser
 from .code_parser import CodeParser
 from .image_parser import ImageParser
 from .audio_parser import AudioParser
+from .office_parser import DocxParser, XlsxParser, PptxParser
+from .notebook_parser import NotebookParser
+from .web_parser import HtmlParser
 
 
 class ParserFactory:
@@ -20,6 +23,21 @@ class ParserFactory:
         '.pdf': PDFParser,
         '.md': MarkdownParser,
         '.markdown': MarkdownParser,
+        
+        # Office
+        '.docx': DocxParser,
+        '.doc': DocxParser,
+        '.xlsx': XlsxParser,
+        '.xls': XlsxParser,
+        '.pptx': PptxParser,
+        '.ppt': PptxParser,
+        
+        # Notebooks
+        '.ipynb': NotebookParser,
+        
+        # Web
+        '.html': HtmlParser,
+        '.htm': HtmlParser,
         
         # Code
         '.py': CodeParser,
@@ -33,6 +51,25 @@ class ParserFactory:
         '.cpp': CodeParser,
         '.c': CodeParser,
         '.h': CodeParser,
+        '.rb': CodeParser,
+        '.php': CodeParser,
+        '.swift': CodeParser,
+        '.kt': CodeParser,
+        '.scala': CodeParser,
+        '.r': CodeParser,
+        '.m': CodeParser,
+        '.sql': CodeParser,
+        '.sh': CodeParser,
+        '.bash': CodeParser,
+        '.zsh': CodeParser,
+        '.yml': CodeParser,
+        '.yaml': CodeParser,
+        '.toml': CodeParser,
+        '.json': CodeParser,
+        '.xml': CodeParser,
+        '.css': CodeParser,
+        '.scss': CodeParser,
+        '.less': CodeParser,
         
         # Images
         '.jpg': ImageParser,
@@ -42,6 +79,7 @@ class ParserFactory:
         '.bmp': ImageParser,
         '.tiff': ImageParser,
         '.webp': ImageParser,
+        '.svg': ImageParser,
         
         # Audio
         '.mp3': AudioParser,
@@ -50,6 +88,7 @@ class ParserFactory:
         '.flac': AudioParser,
         '.m4a': AudioParser,
         '.aac': AudioParser,
+        '.wma': AudioParser,
     }
     
     @classmethod
@@ -80,3 +119,16 @@ class ParserFactory:
     def get_supported_extensions(cls) -> list:
         """Get list of supported file extensions"""
         return list(cls.PARSERS.keys())
+    
+    @classmethod
+    def get_supported_categories(cls) -> dict:
+        """Get supported file categories"""
+        return {
+            'Documents': ['.pdf', '.md', '.markdown'],
+            'Office': ['.docx', '.doc', '.xlsx', '.xls', '.pptx', '.ppt'],
+            'Notebooks': ['.ipynb'],
+            'Web': ['.html', '.htm'],
+            'Code': ['.py', '.js', '.ts', '.jsx', '.tsx', '.rs', '.go', '.java', '.cpp', '.c', '.h'],
+            'Images': ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tiff', '.webp', '.svg'],
+            'Audio': ['.mp3', '.wav', '.ogg', '.flac', '.m4a', '.aac', '.wma'],
+        }
