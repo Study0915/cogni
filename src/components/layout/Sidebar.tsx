@@ -181,6 +181,45 @@ export function Sidebar() {
         })}
       </nav>
 
+      {/* Search Button */}
+      <div className="px-3 mb-3">
+        <button
+          onClick={() => {
+            // Trigger search modal via keyboard event
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+          }}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
+          style={{
+            background: 'var(--cogni-bg-elevated)',
+            color: 'var(--cogni-text-muted)',
+            border: '1px solid var(--cogni-border)',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = 'var(--cogni-synapse-cyan)';
+            e.currentTarget.style.color = 'var(--cogni-text-primary)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = 'var(--cogni-border)';
+            e.currentTarget.style.color = 'var(--cogni-text-muted)';
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          {!sidebarCollapsed && (
+            <>
+              <span className="flex-1 text-left text-sm" style={{ fontFamily: 'var(--font-display)' }}>
+                Search
+              </span>
+              <kbd className="text-xs px-1.5 py-0.5 rounded" style={{ background: 'var(--cogni-bg-hover)', fontFamily: 'var(--font-mono)' }}>
+                ⌘K
+              </kbd>
+            </>
+          )}
+        </button>
+      </div>
+
       {/* Footer */}
       <div 
         className="p-4 border-t"
