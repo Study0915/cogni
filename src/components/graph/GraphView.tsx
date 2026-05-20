@@ -20,34 +20,28 @@ interface GraphData {
   edges: GraphEdge[];
 }
 
-interface GraphViewProps {
-  onNodeClick?: (nodeId: string) => void;
-}
-
-export function GraphView({ onNodeClick }: GraphViewProps) {
+export function GraphView() {
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<cytoscape.Core | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [graphData, setGraphData] = useState<GraphData | null>(null);
+  const [layout, setLayout] = useState("cose");
+  const [filter, setFilter] = useState<string | null>(null);
 
-  // Load graph data from backend
   useEffect(() => {
     loadGraphData();
   }, []);
 
   const loadGraphData = async () => {
     try {
-      // Try to load from backend
       const response = await fetch("http://127.0.0.1:8000/api/graph");
       if (response.ok) {
         const data = await response.json();
         setGraphData(data);
       } else {
-        // Use mock data for demo
         setGraphData(getMockGraphData());
       }
     } catch (error) {
-      console.log("Using mock graph data");
       setGraphData(getMockGraphData());
     }
   };
@@ -77,12 +71,19 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
     ],
   });
 
-  // Initialize Cytoscape
   useEffect(() => {
     if (!containerRef.current || !graphData) return;
 
+    const filteredNodes = filter
+      ? graphData.nodes.filter((n) => n.type === filter)
+      : graphData.nodes;
+    const filteredNodeIds = new Set(filteredNodes.map((n) => n.id));
+    const filteredEdges = graphData.edges.filter(
+      (e) => filteredNodeIds.has(e.source) && filteredNodeIds.has(e.target)
+    );
+
     const elements: cytoscape.ElementDefinition[] = [
-      ...graphData.nodes.map((node) => ({
+      ...filteredNodes.map((node) => ({
         data: {
           id: node.id,
           label: node.label,
@@ -90,7 +91,7 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
           size: node.size || 30,
         },
       })),
-      ...graphData.edges.map((edge, idx) => ({
+      ...filteredEdges.map((edge, idx) => ({
         data: {
           id: `e${idx}`,
           source: edge.source,
@@ -105,7 +106,6 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
       container: containerRef.current,
       elements,
       style: [
-        // Document nodes
         {
           selector: 'node[type="document"]',
           style: {
@@ -124,7 +124,6 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
             height: 40,
           },
         },
-        // Concept nodes
         {
           selector: 'node[type="concept"]',
           style: {
@@ -144,7 +143,6 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
             height: 35,
           },
         },
-        // Entity nodes
         {
           selector: 'node[type="entity"]',
           style: {
@@ -164,7 +162,6 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
             height: 35,
           },
         },
-        // Edges
         {
           selector: "edge",
           style: {
@@ -181,7 +178,6 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
             "text-margin-y": -10,
           },
         },
-        // Selected node
         {
           selector: "node:selected",
           style: {
@@ -190,10 +186,25 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
             "background-opacity": 0.8,
           },
         },
-        // Hover effects handled via events
+        {
+          selector: "node.highlighted",
+          style: {
+            "border-width": 3,
+            "border-color": "#00d4ff",
+            "background-opacity": 0.9,
+          },
+        },
+        {
+          selector: "edge.highlighted",
+          style: {
+            "line-color": "#00d4ff",
+            "target-arrow-color": "#00d4ff",
+            width: 3,
+          },
+        },
       ],
       layout: {
-        name: "cose",
+        name: layout as any,
         idealEdgeLength: 120,
         nodeOverlap: 20,
         refresh: 20,
@@ -213,11 +224,22 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
       maxZoom: 3,
     });
 
-    // Event handlers
     cy.on("tap", "node", (event) => {
       const nodeId = event.target.id();
       setSelectedNode(nodeId);
-      onNodeClick?.(nodeId);
+
+      // Highlight connected nodes
+      cy.elements().removeClass("highlighted");
+      event.target.addClass("highlighted");
+      event.target.connectedEdges().addClass("highlighted");
+      event.target.neighborhood("node").addClass("highlighted");
+    });
+
+    cy.on("tap", (event) => {
+      if (event.target === cy) {
+        setSelectedNode(null);
+        cy.elements().removeClass("highlighted");
+      }
     });
 
     cy.on("mouseover", "node", (event) => {
@@ -226,7 +248,7 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
     });
 
     cy.on("mouseout", "node", (event) => {
-      if (!event.target.selected()) {
+      if (!event.target.selected() && !event.target.hasClass("highlighted")) {
         event.target.style("border-width", 2);
       }
       containerRef.current!.style.cursor = "default";
@@ -237,7 +259,7 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
     return () => {
       cy.destroy();
     };
-  }, [graphData, onNodeClick]);
+  }, [graphData, layout, filter]);
 
   const handleReset = () => {
     cyRef.current?.fit();
@@ -251,24 +273,67 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
     cyRef.current?.zoom(cyRef.current.zoom() / 1.2);
   };
 
-  const handleLayout = () => {
-    cyRef.current?.layout({ name: "cose" }).run();
+  const handleLayout = (newLayout: string) => {
+    setLayout(newLayout);
   };
+
+  const getNodeInfo = () => {
+    if (!selectedNode || !graphData) return null;
+    return graphData.nodes.find((n) => n.id === selectedNode);
+  };
+
+  const getConnectedNodes = () => {
+    if (!selectedNode || !graphData) return [];
+    const connected = new Set<string>();
+    graphData.edges.forEach((e) => {
+      if (e.source === selectedNode) connected.add(e.target);
+      if (e.target === selectedNode) connected.add(e.source);
+    });
+    return graphData.nodes.filter((n) => connected.has(n.id));
+  };
+
+  const nodeInfo = getNodeInfo();
+  const connectedNodes = getConnectedNodes();
 
   return (
     <div className="animate-fadeIn">
       {/* Header */}
-      <div className="mb-6">
-        <h2
-          className="text-3xl font-bold gradient-text mb-2"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          Knowledge Graph
-        </h2>
-        <p style={{ color: "var(--cogni-text-secondary)" }}>
-          Visualize connections between your knowledge items. Click nodes to
-          explore.
-        </p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2
+            className="text-3xl font-bold gradient-text mb-2"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            Knowledge Graph
+          </h2>
+          <p style={{ color: "var(--cogni-text-secondary)" }}>
+            {graphData?.nodes.length || 0} nodes, {graphData?.edges.length || 0} connections
+          </p>
+        </div>
+
+        {/* Filter buttons */}
+        <div className="flex gap-2">
+          {[
+            { id: null, label: "All", color: "var(--cogni-text-secondary)" },
+            { id: "document", label: "Documents", color: "#00d4ff" },
+            { id: "concept", label: "Concepts", color: "#a855f7" },
+            { id: "entity", label: "Entities", color: "#10b981" },
+          ].map((item) => (
+            <button
+              key={item.id || "all"}
+              onClick={() => setFilter(item.id)}
+              className="px-3 py-1.5 rounded-lg text-sm transition-all"
+              style={{
+                background: filter === item.id ? `${item.color}20` : "var(--cogni-bg-surface)",
+                color: filter === item.id ? item.color : "var(--cogni-text-secondary)",
+                border: `1px solid ${filter === item.id ? item.color : "var(--cogni-border)"}`,
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Graph Container */}
@@ -292,35 +357,14 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
         >
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <div
-                className="w-3 h-3 rounded-full"
-                style={{ background: "#00d4ff" }}
-              />
-              <span
-                className="text-xs"
-                style={{
-                  color: "var(--cogni-text-secondary)",
-                  fontFamily: "var(--font-mono)",
-                }}
-              >
+              <div className="w-3 h-3 rounded-full" style={{ background: "#00d4ff" }} />
+              <span className="text-xs" style={{ color: "var(--cogni-text-secondary)", fontFamily: "var(--font-mono)" }}>
                 Documents
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <div
-                className="w-3 h-3"
-                style={{
-                  background: "#a855f7",
-                  transform: "rotate(45deg)",
-                }}
-              />
-              <span
-                className="text-xs"
-                style={{
-                  color: "var(--cogni-text-secondary)",
-                  fontFamily: "var(--font-mono)",
-                }}
-              >
+              <div className="w-3 h-3" style={{ background: "#a855f7", transform: "rotate(45deg)" }} />
+              <span className="text-xs" style={{ color: "var(--cogni-text-secondary)", fontFamily: "var(--font-mono)" }}>
                 Concepts
               </span>
             </div>
@@ -328,18 +372,12 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
               <div
                 className="w-0 h-0"
                 style={{
-                  borderLeft: "6px solid transparent",
-                  borderRight: "6px solid transparent",
-                  borderBottom: "10px solid #10b981",
+                  borderLeft: "5px solid transparent",
+                  borderRight: "5px solid transparent",
+                  borderBottom: "8px solid #10b981",
                 }}
               />
-              <span
-                className="text-xs"
-                style={{
-                  color: "var(--cogni-text-secondary)",
-                  fontFamily: "var(--font-mono)",
-                }}
-              >
+              <span className="text-xs" style={{ color: "var(--cogni-text-secondary)", fontFamily: "var(--font-mono)" }}>
                 Entities
               </span>
             </div>
@@ -348,7 +386,7 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
 
         {/* Controls */}
         <div
-          className="absolute top-4 right-4 flex gap-2 z-10"
+          className="absolute top-4 right-4 flex flex-col gap-2 z-10"
           style={{
             background: "rgba(10, 10, 15, 0.9)",
             borderRadius: "12px",
@@ -357,101 +395,33 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
             backdropFilter: "blur(12px)",
           }}
         >
-          <button
-            onClick={handleZoomIn}
-            className="p-2 rounded-lg transition-colors"
-            style={{ color: "var(--cogni-text-secondary)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--cogni-bg-hover)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "transparent";
-            }}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              <line x1="11" y1="8" x2="11" y2="14" />
-              <line x1="8" y1="11" x2="14" y2="11" />
+          <button onClick={handleZoomIn} className="p-2 rounded-lg transition-colors" style={{ color: "var(--cogni-text-secondary)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--cogni-bg-hover)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" />
             </svg>
           </button>
-          <button
-            onClick={handleZoomOut}
-            className="p-2 rounded-lg transition-colors"
-            style={{ color: "var(--cogni-text-secondary)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--cogni-bg-hover)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "transparent";
-            }}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              <line x1="8" y1="11" x2="14" y2="11" />
+          <button onClick={handleZoomOut} className="p-2 rounded-lg transition-colors" style={{ color: "var(--cogni-text-secondary)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--cogni-bg-hover)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="8" y1="11" x2="14" y2="11" />
             </svg>
           </button>
-          <button
-            onClick={handleReset}
-            className="p-2 rounded-lg transition-colors"
-            style={{ color: "var(--cogni-text-secondary)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--cogni-bg-hover)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "transparent";
-            }}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
+          <div className="w-full h-px" style={{ background: "var(--cogni-border)" }} />
+          <button onClick={handleReset} className="p-2 rounded-lg transition-colors" style={{ color: "var(--cogni-text-secondary)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--cogni-bg-hover)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
             </svg>
           </button>
-          <button
-            onClick={handleLayout}
-            className="p-2 rounded-lg transition-colors"
-            style={{ color: "var(--cogni-text-secondary)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--cogni-bg-hover)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "transparent";
-            }}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
+          <button onClick={() => handleLayout(layout === "cose" ? "circle" : "cose")} className="p-2 rounded-lg transition-colors" style={{ color: "var(--cogni-text-secondary)" }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "var(--cogni-bg-hover)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
             </svg>
           </button>
         </div>
@@ -459,57 +429,77 @@ export function GraphView({ onNodeClick }: GraphViewProps) {
         {/* Cytoscape Container */}
         <div ref={containerRef} className="w-full h-full" />
 
-        {/* Selected Node Info */}
-        {selectedNode && (
+        {/* Selected Node Info Panel */}
+        {selectedNode && nodeInfo && (
           <div
             className="absolute bottom-4 left-4 p-4 rounded-xl z-10 animate-slideInRight"
             style={{
-              background: "rgba(10, 10, 15, 0.9)",
+              background: "rgba(10, 10, 15, 0.95)",
               border: "1px solid var(--cogni-border)",
               backdropFilter: "blur(12px)",
-              maxWidth: "300px",
+              maxWidth: "320px",
+              minWidth: "250px",
             }}
           >
-            <div className="flex items-center justify-between mb-2">
-              <h4
-                className="font-semibold"
-                style={{
-                  color: "var(--cogni-text-primary)",
-                  fontFamily: "var(--font-display)",
-                }}
-              >
-                {graphData?.nodes.find((n) => n.id === selectedNode)?.label ||
-                  "Unknown"}
-              </h4>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div
+                  className="w-3 h-3 rounded-full"
+                  style={{
+                    background: nodeInfo.type === "document" ? "#00d4ff" : nodeInfo.type === "concept" ? "#a855f7" : "#10b981",
+                  }}
+                />
+                <span
+                  className="text-xs uppercase"
+                  style={{ color: "var(--cogni-text-muted)", fontFamily: "var(--font-mono)" }}
+                >
+                  {nodeInfo.type}
+                </span>
+              </div>
               <button
                 onClick={() => setSelectedNode(null)}
                 className="p-1 rounded"
                 style={{ color: "var(--cogni-text-muted)" }}
               >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </div>
-            <p
-              className="text-sm"
-              style={{
-                color: "var(--cogni-text-secondary)",
-                fontFamily: "var(--font-mono)",
-              }}
+            <h4
+              className="font-semibold mb-3"
+              style={{ color: "var(--cogni-text-primary)", fontFamily: "var(--font-display)" }}
             >
-              Type:{" "}
-              {graphData?.nodes.find((n) => n.id === selectedNode)?.type ||
-                "unknown"}
-            </p>
+              {nodeInfo.label}
+            </h4>
+            {connectedNodes.length > 0 && (
+              <div>
+                <p className="text-xs mb-2" style={{ color: "var(--cogni-text-muted)", fontFamily: "var(--font-mono)" }}>
+                  Connected to:
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {connectedNodes.slice(0, 5).map((node) => (
+                    <span
+                      key={node.id}
+                      className="text-xs px-2 py-1 rounded-lg cursor-pointer"
+                      style={{
+                        background: "var(--cogni-bg-elevated)",
+                        color: "var(--cogni-text-secondary)",
+                        fontFamily: "var(--font-mono)",
+                      }}
+                      onClick={() => setSelectedNode(node.id)}
+                    >
+                      {node.label}
+                    </span>
+                  ))}
+                  {connectedNodes.length > 5 && (
+                    <span className="text-xs px-2 py-1" style={{ color: "var(--cogni-text-muted)" }}>
+                      +{connectedNodes.length - 5} more
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
