@@ -1,17 +1,9 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
-import { useAppStore } from "../../stores/appStore";
-import { invoke } from "@tauri-apps/api/core";
+import { useState, useCallback, useEffect } from "react";
+import { useAppStore, KnowledgeItem } from "../../stores/appStore";
 import { VirtualGrid } from "../ui/VirtualList";
-import { itemCache } from "../../utils/cache";
-
-interface KnowledgeItem {
-  id: string;
-  title: string;
-  content_type: string;
-  source_path?: string;
-  created_at: string;
-  size?: number;
-}
+import { API_ENDPOINTS } from "../../config/api";
+import { get, uploadFile, ApiError } from "../../utils/apiClient";
+import { useToast } from "../ui/Toast";
 
 interface ProcessingFile {
   name: string;
@@ -26,6 +18,7 @@ export function KnowledgeView() {
   const [processingFiles, setProcessingFiles] = useState<ProcessingFile[]>([]);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const { setSelectedItemId } = useAppStore();
+  const { addToast } = useToast();
 
   useEffect(() => {
     fetchItems();
@@ -33,13 +26,15 @@ export function KnowledgeView() {
 
   const fetchItems = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/items");
-      if (response.ok) {
-        const data = await response.json();
-        setItems(data);
-      }
+      const data = await get<KnowledgeItem[]>(API_ENDPOINTS.items);
+      setItems(data);
     } catch (error) {
       console.error("Failed to fetch items:", error);
+      if (error instanceof ApiError) {
+        addToast("error", `Failed to load items: ${error.message}`);
+      } else {
+        addToast("error", "Failed to load items. Please check if the backend is running.");
+      }
     } finally {
       setLoading(false);
     }
@@ -57,12 +52,7 @@ export function KnowledgeView() {
     setIsDragging(false);
   }, []);
 
-  const handleDrop = useCallback(async (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-
-    const files = Array.from(e.dataTransfer.files);
+  const processFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
 
     // Initialize processing state
@@ -85,47 +75,28 @@ export function KnowledgeView() {
       );
 
       try {
-        // Read file as base64
-        const reader = new FileReader();
-        const fileData = await new Promise<string>((resolve) => {
-          reader.onload = () => {
-            const base64 = (reader.result as string).split(",")[1];
-            resolve(base64);
-          };
-          reader.readAsDataURL(file);
-        });
+        // Upload file using API client
+        const result = await uploadFile<{ id: string; title: string; content_type: string }>(
+          API_ENDPOINTS.ingestFile,
+          file
+        );
 
-        // Send to backend
-        const response = await fetch("http://127.0.0.1:8000/api/ingest/file", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            filename: file.name,
-            content: fileData,
-          }),
-        });
-
-        if (response.ok) {
-          const result = await response.json();
-          setProcessingFiles((prev) =>
-            prev.map((f, idx) =>
-              idx === i ? { ...f, status: "done", progress: 100 } : f
-            )
-          );
-          // Add to items list
-          setItems((prev) => [
-            {
-              id: result.id,
-              title: result.title || file.name,
-              content_type: result.content_type,
-              created_at: new Date().toISOString(),
-              size: file.size,
-            },
-            ...prev,
-          ]);
-        } else {
-          throw new Error("Failed to ingest");
-        }
+        setProcessingFiles((prev) =>
+          prev.map((f, idx) =>
+            idx === i ? { ...f, status: "done", progress: 100 } : f
+          )
+        );
+        // Add to items list
+        setItems((prev) => [
+          {
+            id: result.id,
+            title: result.title || file.name,
+            content_type: result.content_type,
+            created_at: new Date().toISOString(),
+            size: file.size,
+          },
+          ...prev,
+        ]);
       } catch (error) {
         console.error(`Failed to process ${file.name}:`, error);
         setProcessingFiles((prev) =>
@@ -133,12 +104,26 @@ export function KnowledgeView() {
             idx === i ? { ...f, status: "error" } : f
           )
         );
+        if (error instanceof ApiError) {
+          addToast("error", `Failed to process ${file.name}: ${error.message}`);
+        } else {
+          addToast("error", `Failed to process ${file.name}`);
+        }
       }
     }
 
     // Clear processing state after a delay
     setTimeout(() => setProcessingFiles([]), 2000);
   }, []);
+
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    await processFiles(files);
+  }, [processFiles]);
 
   const getFileIcon = (type: string) => {
     const icons: Record<string, string> = {
@@ -162,12 +147,6 @@ export function KnowledgeView() {
       audio: "#f59e0b",
     };
     return colors[type] || "var(--cogni-text-muted)";
-  };
-
-  const formatFileSize = (bytes: number) => {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   };
 
   const formatDate = (dateStr: string) => {
@@ -215,12 +194,8 @@ export function KnowledgeView() {
           className="hidden"
           onChange={(e) => {
             if (e.target.files) {
-              const event = {
-                preventDefault: () => {},
-                stopPropagation: () => {},
-                dataTransfer: { files: Array.from(e.target.files) },
-              } as any;
-              handleDrop(event);
+              const files = Array.from(e.target.files);
+              processFiles(files);
             }
           }}
         />
@@ -363,7 +338,7 @@ export function KnowledgeView() {
             itemHeight={120}
             containerHeight={600}
             gap={16}
-            renderItem={(item, index) => (
+            renderItem={(item) => (
               <div
                 className="p-5 rounded-xl hover-lift cursor-pointer"
                 style={{

@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import { API_ENDPOINTS } from "../../config/api";
+import { get, post, ApiError } from "../../utils/apiClient";
+import { useToast } from "../ui/Toast";
 
 interface Settings {
   llm_provider: string;
@@ -6,6 +9,12 @@ interface Settings {
   api_key: string;
   theme: string;
   language: string;
+  embedding_provider: string;
+  embedding_model: string;
+  chunk_size: number;
+  chunk_overlap: number;
+  max_entities_per_doc: number;
+  max_relations_per_doc: number;
 }
 
 export function SettingsView() {
@@ -15,10 +24,17 @@ export function SettingsView() {
     api_key: "",
     theme: "dark",
     language: "en",
+    embedding_provider: "local",
+    embedding_model: "all-MiniLM-L6-v2",
+    chunk_size: 1000,
+    chunk_overlap: 200,
+    max_entities_per_doc: 20,
+    max_relations_per_doc: 30,
   });
   const [saved, setSaved] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
+  const { addToast } = useToast();
 
   useEffect(() => {
     loadSettings();
@@ -26,11 +42,8 @@ export function SettingsView() {
 
   const loadSettings = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/settings");
-      if (response.ok) {
-        const data = await response.json();
-        setSettings(data);
-      }
+      const data = await get<Settings>(API_ENDPOINTS.settings);
+      setSettings(data);
     } catch (error) {
       console.log("Using default settings");
     }
@@ -38,17 +51,17 @@ export function SettingsView() {
 
   const handleSave = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
-      if (response.ok) {
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      }
+      await post(API_ENDPOINTS.settings, settings);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+      addToast("success", "Settings saved successfully");
     } catch (error) {
       console.error("Failed to save settings:", error);
+      if (error instanceof ApiError) {
+        addToast("error", `Failed to save settings: ${error.message}`);
+      } else {
+        addToast("error", "Failed to save settings");
+      }
     }
   };
 
@@ -56,8 +69,7 @@ export function SettingsView() {
     setTesting(true);
     setTestResult(null);
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/chat/health");
-      const data = await response.json();
+      const data = await get<{ configured: boolean }>(API_ENDPOINTS.chatHealth);
       if (data.configured) {
         setTestResult("success");
       } else {
@@ -267,6 +279,255 @@ export function SettingsView() {
                 : "✗ Connection failed"}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Embedding Configuration */}
+      <div
+        className="p-6 rounded-xl mb-6"
+        style={{
+          background: "var(--cogni-bg-surface)",
+          border: "1px solid var(--cogni-border)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-10 h-10 rounded-lg flex items-center justify-center"
+            style={{
+              background: "rgba(16, 185, 129, 0.2)",
+            }}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--cogni-synapse-green)"
+              strokeWidth="2"
+            >
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          <div>
+            <h3
+              className="font-semibold"
+              style={{
+                color: "var(--cogni-text-primary)",
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              Embedding Configuration
+            </h3>
+            <p
+              className="text-sm"
+              style={{ color: "var(--cogni-text-secondary)" }}
+            >
+              Configure text embedding for RAG
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label
+              className="block text-sm mb-2"
+              style={{
+                color: "var(--cogni-text-secondary)",
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              Embedding Provider
+            </label>
+            <select
+              value={settings.embedding_provider}
+              onChange={(e) => handleChange("embedding_provider", e.target.value)}
+              className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+              style={{
+                background: "var(--cogni-bg-elevated)",
+                color: "var(--cogni-text-primary)",
+                fontFamily: "var(--font-display)",
+                border: "1px solid var(--cogni-border)",
+              }}
+            >
+              <option value="local">Local (Sentence Transformers)</option>
+              <option value="openai">OpenAI</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              className="block text-sm mb-2"
+              style={{
+                color: "var(--cogni-text-secondary)",
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              Embedding Model
+            </label>
+            <input
+              type="text"
+              value={settings.embedding_model}
+              onChange={(e) => handleChange("embedding_model", e.target.value)}
+              placeholder="e.g., all-MiniLM-L6-v2, text-embedding-3-small"
+              className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+              style={{
+                background: "var(--cogni-bg-elevated)",
+                color: "var(--cogni-text-primary)",
+                fontFamily: "var(--font-display)",
+                border: "1px solid var(--cogni-border)",
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* RAG Configuration */}
+      <div
+        className="p-6 rounded-xl mb-6"
+        style={{
+          background: "var(--cogni-bg-surface)",
+          border: "1px solid var(--cogni-border)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-10 h-10 rounded-lg flex items-center justify-center"
+            style={{
+              background: "rgba(236, 72, 153, 0.2)",
+            }}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--cogni-synapse-pink)"
+              strokeWidth="2"
+            >
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          <div>
+            <h3
+              className="font-semibold"
+              style={{
+                color: "var(--cogni-text-primary)",
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              RAG Configuration
+            </h3>
+            <p
+              className="text-sm"
+              style={{ color: "var(--cogni-text-secondary)" }}
+            >
+              Configure retrieval augmented generation
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                className="block text-sm mb-2"
+                style={{
+                  color: "var(--cogni-text-secondary)",
+                  fontFamily: "var(--font-display)",
+                }}
+              >
+                Chunk Size
+              </label>
+              <input
+                type="number"
+                value={settings.chunk_size}
+                onChange={(e) => handleChange("chunk_size", parseInt(e.target.value) || 1000)}
+                className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+                style={{
+                  background: "var(--cogni-bg-elevated)",
+                  color: "var(--cogni-text-primary)",
+                  fontFamily: "var(--font-display)",
+                  border: "1px solid var(--cogni-border)",
+                }}
+              />
+            </div>
+            <div>
+              <label
+                className="block text-sm mb-2"
+                style={{
+                  color: "var(--cogni-text-secondary)",
+                  fontFamily: "var(--font-display)",
+                }}
+              >
+                Chunk Overlap
+              </label>
+              <input
+                type="number"
+                value={settings.chunk_overlap}
+                onChange={(e) => handleChange("chunk_overlap", parseInt(e.target.value) || 200)}
+                className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+                style={{
+                  background: "var(--cogni-bg-elevated)",
+                  color: "var(--cogni-text-primary)",
+                  fontFamily: "var(--font-display)",
+                  border: "1px solid var(--cogni-border)",
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                className="block text-sm mb-2"
+                style={{
+                  color: "var(--cogni-text-secondary)",
+                  fontFamily: "var(--font-display)",
+                }}
+              >
+                Max Entities per Document
+              </label>
+              <input
+                type="number"
+                value={settings.max_entities_per_doc}
+                onChange={(e) => handleChange("max_entities_per_doc", parseInt(e.target.value) || 20)}
+                className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+                style={{
+                  background: "var(--cogni-bg-elevated)",
+                  color: "var(--cogni-text-primary)",
+                  fontFamily: "var(--font-display)",
+                  border: "1px solid var(--cogni-border)",
+                }}
+              />
+            </div>
+            <div>
+              <label
+                className="block text-sm mb-2"
+                style={{
+                  color: "var(--cogni-text-secondary)",
+                  fontFamily: "var(--font-display)",
+                }}
+              >
+                Max Relations per Document
+              </label>
+              <input
+                type="number"
+                value={settings.max_relations_per_doc}
+                onChange={(e) => handleChange("max_relations_per_doc", parseInt(e.target.value) || 30)}
+                className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+                style={{
+                  background: "var(--cogni-bg-elevated)",
+                  color: "var(--cogni-text-primary)",
+                  fontFamily: "var(--font-display)",
+                  border: "1px solid var(--cogni-border)",
+                }}
+              />
+            </div>
+          </div>
         </div>
       </div>
 

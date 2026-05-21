@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { API_ENDPOINTS } from "../../config/api";
+import { get } from "../../utils/apiClient";
 
 interface TimelineItem {
   id: string;
@@ -19,15 +21,10 @@ export function TimelineView() {
 
   const loadTimelineData = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/items");
-      if (response.ok) {
-        const data = await response.json();
-        setItems(data);
-      } else {
-        // Use mock data
-        setItems(getMockTimelineData());
-      }
+      const data = await get<TimelineItem[]>(API_ENDPOINTS.items);
+      setItems(data);
     } catch (error) {
+      console.error("Failed to load timeline data:", error);
       setItems(getMockTimelineData());
     } finally {
       setLoading(false);

@@ -11,7 +11,7 @@ import json
 from ..llm.client import LLMClient, MockLLMClient
 from ..llm.prompts import create_rag_messages, create_simple_messages
 from ..rag.retriever import Retriever
-from ..rag.embedder import MockEmbedder
+from ..rag.embedder import LocalEmbedder, MockEmbedder
 
 router = APIRouter()
 
@@ -46,8 +46,14 @@ def get_retriever() -> Retriever:
     global retriever
     if retriever is None:
         try:
-            retriever = Retriever(embedder=MockEmbedder())
-        except:
+            # Try to use local embedder first
+            from ..rag.embedder import LocalEmbedder
+            embedder = LocalEmbedder()
+            retriever = Retriever(embedder=embedder)
+            print("Using local embedding model")
+        except Exception as e:
+            print(f"Failed to initialize local embedder: {e}")
+            print("Falling back to mock embedder")
             retriever = Retriever(embedder=MockEmbedder())
     return retriever
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Sidebar } from "./components/layout/Sidebar";
-import { MainContent } from "./components/layout/MainContent";
+import { KnowledgeView } from "./components/layout/MainContent";
 import { ChatPanel } from "./components/layout/ChatPanel";
 import { SearchModal } from "./components/search/SearchModal";
 import { KnowledgeDetail } from "./components/knowledge/KnowledgeDetail";
@@ -73,7 +73,7 @@ function App() {
         }}
       >
         <Sidebar />
-        <MainContent />
+        <KnowledgeView />
         <ChatPanel />
 
         {/* Search Modal */}

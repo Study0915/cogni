@@ -1,15 +1,19 @@
 import { useState, useRef, useEffect } from "react";
 import { useAppStore } from "../../stores/appStore";
+import { API_ENDPOINTS } from "../../config/api";
+import { streamRequest, ApiError } from "../../utils/apiClient";
+import { useToast } from "../ui/Toast";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
-  sources?: any[];
+  sources?: Array<{ metadata?: { title?: string } }>;
   timestamp: Date;
 }
 
 export function ChatPanel() {
   const { chatVisible, toggleChat } = useAppStore();
+  const { addToast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,62 +56,52 @@ export function ChatPanel() {
     ]);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/chat/stream", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await streamRequest(
+        API_ENDPOINTS.chatStream,
+        {
           message: userMessage.content,
           use_rag: true,
           n_results: 3,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error("No reader available");
-
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            try {
-              const data = JSON.parse(line.slice(6));
-              
-              if (data.type === "content") {
-                setMessages((prev) =>
-                  prev.map((msg, idx) =>
-                    idx === assistantIndex
-                      ? { ...msg, content: msg.content + data.data }
-                      : msg
-                  )
-                );
-              } else if (data.type === "sources") {
-                setMessages((prev) =>
-                  prev.map((msg, idx) =>
-                    idx === assistantIndex
-                      ? { ...msg, sources: data.data }
-                      : msg
-                  )
-                );
-              }
-            } catch (e) {
-              // Skip invalid JSON
+        },
+        (chunk) => {
+          try {
+            const data = JSON.parse(chunk);
+            
+            if (data.type === "content") {
+              setMessages((prev) =>
+                prev.map((msg, idx) =>
+                  idx === assistantIndex
+                    ? { ...msg, content: msg.content + data.data }
+                    : msg
+                )
+              );
+            } else if (data.type === "sources") {
+              setMessages((prev) =>
+                prev.map((msg, idx) =>
+                  idx === assistantIndex
+                    ? { ...msg, sources: data.data }
+                    : msg
+                )
+              );
             }
+          } catch (e) {
+            // Skip invalid JSON
           }
+        },
+        (error) => {
+          console.error("Chat error:", error);
+          setMessages((prev) =>
+            prev.map((msg, idx) =>
+              idx === assistantIndex
+                ? {
+                    ...msg,
+                    content: `I received your message.\n\nNote: The AI backend may not be connected. Please check if the Python sidecar is running.`,
+                  }
+                : msg
+            )
+          );
         }
-      }
+      );
     } catch (error) {
       console.error("Chat error:", error);
       setMessages((prev) =>
@@ -120,6 +114,11 @@ export function ChatPanel() {
             : msg
         )
       );
+      if (error instanceof ApiError) {
+        addToast("error", `Chat error: ${error.message}`);
+      } else {
+        addToast("error", "Failed to connect to AI backend. Please check if the Python sidecar is running.");
+      }
     } finally {
       setLoading(false);
       setStreaming(false);

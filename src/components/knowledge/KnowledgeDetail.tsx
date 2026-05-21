@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { API_ENDPOINTS } from "../../config/api";
+import { get, ApiError } from "../../utils/apiClient";
 
 interface KnowledgeItem {
   id: string;
@@ -35,13 +37,13 @@ export function KnowledgeDetail({ itemId, onClose }: KnowledgeDetailProps) {
   const loadItem = async (id: string) => {
     setLoading(true);
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/items/${id}`);
-      if (response.ok) {
-        const data = await response.json();
-        setItem(data);
-      }
+      const data = await get<KnowledgeItem>(API_ENDPOINTS.item(id));
+      setItem(data);
     } catch (error) {
       console.error("Failed to load item:", error);
+      if (error instanceof ApiError) {
+        // Handle specific API errors
+      }
     } finally {
       setLoading(false);
     }
@@ -203,7 +205,7 @@ export function KnowledgeDetail({ itemId, onClose }: KnowledgeDetailProps) {
 
               {activeTab === "chunks" && (
                 <div className="space-y-3">
-                  {(item?.chunks || []).map((chunk, index) => (
+                  {(item?.chunks || []).map((chunk) => (
                     <div
                       key={chunk.id}
                       className="p-4 rounded-xl"

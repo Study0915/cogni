@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import cytoscape from "cytoscape";
+import cytoscape, { LayoutOptions } from "cytoscape";
+import { API_ENDPOINTS } from "../../config/api";
+import { get } from "../../utils/apiClient";
 
 interface GraphNode {
   id: string;
@@ -34,14 +36,10 @@ export function GraphView() {
 
   const loadGraphData = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/graph");
-      if (response.ok) {
-        const data = await response.json();
-        setGraphData(data);
-      } else {
-        setGraphData(getMockGraphData());
-      }
+      const data = await get<GraphData>(API_ENDPOINTS.graph);
+      setGraphData(data);
     } catch (error) {
+      console.error("Failed to load graph data:", error);
       setGraphData(getMockGraphData());
     }
   };
@@ -204,7 +202,7 @@ export function GraphView() {
         },
       ],
       layout: {
-        name: layout as any,
+        name: layout,
         idealEdgeLength: 120,
         nodeOverlap: 20,
         refresh: 20,
@@ -219,7 +217,7 @@ export function GraphView() {
         numIter: 1000,
         animate: true,
         animationDuration: 500,
-      },
+      } as LayoutOptions,
       minZoom: 0.3,
       maxZoom: 3,
     });

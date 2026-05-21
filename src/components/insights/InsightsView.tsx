@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { API_ENDPOINTS } from "../../config/api";
+import { get } from "../../utils/apiClient";
 
 interface InsightSummary {
   total_items: number;
@@ -45,33 +47,17 @@ export function InsightsView() {
 
   const loadInsights = async () => {
     try {
-      const [summaryRes, gapsRes, recsRes] = await Promise.all([
-        fetch("http://127.0.0.1:8000/api/insights/summary"),
-        fetch("http://127.0.0.1:8000/api/insights/gaps"),
-        fetch("http://127.0.0.1:8000/api/insights/recommendations"),
+      const [summaryData, gapsData, recsData] = await Promise.all([
+        get<InsightSummary>(API_ENDPOINTS.insightsSummary).catch(() => getMockSummary()),
+        get<KnowledgeGap[]>(API_ENDPOINTS.insightsGaps).catch(() => getMockGaps()),
+        get<Recommendation[]>(API_ENDPOINTS.insightsRecommendations).catch(() => getMockRecommendations()),
       ]);
 
-      if (summaryRes.ok) {
-        const data = await summaryRes.json();
-        setSummary(data);
-      } else {
-        setSummary(getMockSummary());
-      }
-
-      if (gapsRes.ok) {
-        const data = await gapsRes.json();
-        setGaps(data);
-      } else {
-        setGaps(getMockGaps());
-      }
-
-      if (recsRes.ok) {
-        const data = await recsRes.json();
-        setRecommendations(data);
-      } else {
-        setRecommendations(getMockRecommendations());
-      }
+      setSummary(summaryData);
+      setGaps(gapsData);
+      setRecommendations(recsData);
     } catch (error) {
+      console.error("Failed to load insights:", error);
       setSummary(getMockSummary());
       setGaps(getMockGaps());
       setRecommendations(getMockRecommendations());

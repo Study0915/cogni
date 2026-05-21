@@ -2,7 +2,7 @@
 Ingest API endpoints
 """
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, BackgroundTasks
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
@@ -10,9 +10,86 @@ import json
 
 from sqlalchemy.orm import Session
 from ..db.database import get_db
-from ..db.models import KnowledgeItem, Chunk, ContentType
+from ..db.models import KnowledgeItem, Chunk, ContentType, Entity, Relation
+from ..kg.extractor import EntityExtractor
 
 router = APIRouter()
+
+# Entity extractor instance (lazy initialization)
+entity_extractor = None
+
+
+def get_entity_extractor() -> EntityExtractor:
+    """Get or create entity extractor"""
+    global entity_extractor
+    if entity_extractor is None:
+        try:
+            entity_extractor = EntityExtractor()
+            print("Initialized entity extractor")
+        except Exception as e:
+            print(f"Failed to initialize entity extractor: {e}")
+            from ..kg.extractor import MockEntityExtractor
+            entity_extractor = MockEntityExtractor()
+    return entity_extractor
+
+
+def extract_entities_background(item_id: str, text: str, db_session):
+    """Background task to extract entities from document"""
+    try:
+        extractor = get_entity_extractor()
+        entities, relations = extractor.extract_from_document(text, item_id)
+        
+        # Save entities to database
+        entity_map = {}  # name -> entity_id
+        for entity_data in entities:
+            # Check if entity already exists
+            existing_entity = db_session.query(Entity).filter(
+                Entity.name == entity_data['name']
+            ).first()
+            
+            if existing_entity:
+                # Update mention count
+                existing_entity.mention_count += 1
+                entity_map[entity_data['name']] = existing_entity.id
+            else:
+                # Create new entity
+                entity = Entity(
+                    name=entity_data['name'],
+                    entity_type=entity_data['type'],
+                    mention_count=1
+                )
+                db_session.add(entity)
+                db_session.flush()  # Get the ID
+                entity_map[entity_data['name']] = entity.id
+        
+        # Save relations to database
+        for relation_data in relations:
+            source_id = entity_map.get(relation_data['source'])
+            target_id = entity_map.get(relation_data['target'])
+            
+            if source_id and target_id:
+                # Check if relation already exists
+                existing_relation = db_session.query(Relation).filter(
+                    Relation.source_entity_id == source_id,
+                    Relation.target_entity_id == target_id,
+                    Relation.relation_type == relation_data['relation_type']
+                ).first()
+                
+                if not existing_relation:
+                    relation = Relation(
+                        source_entity_id=source_id,
+                        target_entity_id=target_id,
+                        relation_type=relation_data['relation_type'],
+                        weight=relation_data.get('weight', 1.0)
+                    )
+                    db_session.add(relation)
+        
+        db_session.commit()
+        print(f"Extracted {len(entities)} entities and {len(relations)} relations from document {item_id}")
+        
+    except Exception as e:
+        print(f"Error extracting entities from document {item_id}: {e}")
+        db_session.rollback()
 
 
 class IngestRequest(BaseModel):
@@ -45,7 +122,7 @@ class KnowledgeItemResponse(BaseModel):
 
 
 @router.post("/ingest", response_model=IngestResponse)
-async def ingest_knowledge(request: IngestRequest, db: Session = Depends(get_db)):
+async def ingest_knowledge(request: IngestRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Ingest a knowledge item"""
     # Map content type string to enum
     content_type_map = {
@@ -70,6 +147,9 @@ async def ingest_knowledge(request: IngestRequest, db: Session = Depends(get_db)
     db.commit()
     db.refresh(item)
     
+    # Extract entities in background
+    background_tasks.add_task(extract_entities_background, item.id, request.content, db)
+    
     return IngestResponse(
         id=item.id,
         title=item.title,
@@ -80,7 +160,7 @@ async def ingest_knowledge(request: IngestRequest, db: Session = Depends(get_db)
 
 
 @router.post("/ingest/file", response_model=IngestResponse)
-async def ingest_file(file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def ingest_file(file: UploadFile = File(...), background_tasks: BackgroundTasks = BackgroundTasks(), db: Session = Depends(get_db)):
     """Ingest a file"""
     # Read file content
     content = await file.read()
@@ -107,6 +187,9 @@ async def ingest_file(file: UploadFile = File(...), db: Session = Depends(get_db
     db.add(item)
     db.commit()
     db.refresh(item)
+    
+    # Extract entities in background
+    background_tasks.add_task(extract_entities_background, item.id, content_text, db)
     
     return IngestResponse(
         id=item.id,

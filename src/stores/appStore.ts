@@ -2,6 +2,16 @@ import { create } from "zustand";
 
 export type ViewType = "knowledge" | "graph" | "timeline" | "insights" | "settings";
 
+export interface KnowledgeItem {
+  id: string;
+  title: string;
+  content_type: string;
+  source_path?: string;
+  created_at: string;
+  size?: number;
+  metadata?: Record<string, unknown>;
+}
+
 interface AppState {
   // Current view
   currentView: ViewType;
@@ -20,9 +30,9 @@ interface AppState {
   setSelectedItemId: (id: string | null) => void;
 
   // Knowledge items
-  knowledgeItems: any[];
-  setKnowledgeItems: (items: any[]) => void;
-  addKnowledgeItem: (item: any) => void;
+  knowledgeItems: KnowledgeItem[];
+  setKnowledgeItems: (items: KnowledgeItem[]) => void;
+  addKnowledgeItem: (item: KnowledgeItem) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({

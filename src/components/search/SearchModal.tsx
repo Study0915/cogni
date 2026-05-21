@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { API_ENDPOINTS } from "../../config/api";
+import { post, ApiError } from "../../utils/apiClient";
+import { useToast } from "../ui/Toast";
 
 interface SearchResult {
   id: string;
@@ -35,6 +38,7 @@ export function SearchModal({ isOpen, onClose, onSelect }: SearchModalProps) {
   const [history, setHistory] = useState<SearchHistoryItem[]>([]);
   const [filterType, setFilterType] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { addToast } = useToast();
 
   // Load search history
   useEffect(() => {
@@ -102,31 +106,32 @@ export function SearchModal({ isOpen, onClose, onSelect }: SearchModalProps) {
     saveToHistory(searchQuery);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await post<{ sources: SearchResult[] }>(
+        API_ENDPOINTS.chat,
+        {
           message: searchQuery,
           use_rag: true,
           n_results: 10,
-        }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        let searchResults = data.sources || [];
-
-        // Apply filter
-        if (filterType) {
-          searchResults = searchResults.filter(
-            (r: SearchResult) => r.metadata?.content_type === filterType
-          );
         }
+      );
 
-        setResults(searchResults);
+      let searchResults = data.sources || [];
+
+      // Apply filter
+      if (filterType) {
+        searchResults = searchResults.filter(
+          (r: SearchResult) => r.metadata?.content_type === filterType
+        );
       }
+
+      setResults(searchResults);
     } catch (error) {
       console.error("Search failed:", error);
+      if (error instanceof ApiError) {
+        addToast("error", `Search failed: ${error.message}`);
+      } else {
+        addToast("error", "Search failed. Please check if the backend is running.");
+      }
     } finally {
       setLoading(false);
     }
@@ -295,11 +300,10 @@ export function SearchModal({ isOpen, onClose, onSelect }: SearchModalProps) {
                 <button
                   key={result.id}
                   className={`w-full text-left p-3 rounded-xl transition-colors ${
-                    index === selectedIndex ? "ring-1" : ""
+                    index === selectedIndex ? "ring-1 ring-[var(--cogni-synapse-cyan)]" : ""
                   }`}
                   style={{
                     background: index === selectedIndex ? "var(--cogni-bg-hover)" : "transparent",
-                    ringColor: "var(--cogni-synapse-cyan)",
                   }}
                   onClick={() => handleSelect(result)}
                   onMouseEnter={() => setSelectedIndex(index)}
