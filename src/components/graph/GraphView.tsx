@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import cytoscape, { LayoutOptions } from "cytoscape";
 import { API_ENDPOINTS } from "../../config/api";
 import { get } from "../../utils/apiClient";
@@ -29,6 +29,17 @@ export function GraphView() {
   const [graphData, setGraphData] = useState<GraphData | null>(null);
   const [layout, setLayout] = useState("cose");
   const [filter, setFilter] = useState<string | null>(null);
+  const [graphSearchQuery, setGraphSearchQuery] = useState("");
+
+  const highlightedNodeIds = useMemo(() => {
+    if (!graphSearchQuery.trim()) return new Set<string>();
+    const query = graphSearchQuery.toLowerCase();
+    return new Set(
+      (graphData?.nodes || [])
+        .filter((node) => node.label.toLowerCase().includes(query))
+        .map((node) => node.id)
+    );
+  }, [graphData?.nodes, graphSearchQuery]);
 
   useEffect(() => {
     loadGraphData();
@@ -87,6 +98,7 @@ export function GraphView() {
           label: node.label,
           type: node.type,
           size: node.size || 30,
+          highlighted: highlightedNodeIds.has(node.id),
         },
       })),
       ...filteredEdges.map((edge, idx) => ({
@@ -193,6 +205,14 @@ export function GraphView() {
           },
         },
         {
+          selector: 'node[?highlighted]',
+          style: {
+            'border-width': 3,
+            'border-color': '#00d4ff',
+            'background-color': '#1a3a4a',
+          },
+        },
+        {
           selector: "edge.highlighted",
           style: {
             "line-color": "#00d4ff",
@@ -257,7 +277,7 @@ export function GraphView() {
     return () => {
       cy.destroy();
     };
-  }, [graphData, layout, filter]);
+  }, [graphData, layout, filter, highlightedNodeIds]);
 
   const handleReset = () => {
     cyRef.current?.fit();
@@ -344,9 +364,20 @@ export function GraphView() {
           minHeight: "400px",
         }}
       >
+        {/* Search */}
+        <div className="absolute top-4 left-4 z-10">
+          <input
+            type="text"
+            value={graphSearchQuery}
+            onChange={(e) => setGraphSearchQuery(e.target.value)}
+            placeholder="Search graph nodes..."
+            className="px-3 py-2 rounded-lg text-sm bg-gray-800 border border-gray-600 text-white outline-none focus:border-cyan-500 w-64"
+          />
+        </div>
+
         {/* Legend */}
         <div
-          className="absolute top-4 left-4 p-3 rounded-xl z-10"
+          className="absolute top-16 left-4 p-3 rounded-xl z-10"
           style={{
             background: "rgba(10, 10, 15, 0.9)",
             border: "1px solid var(--cogni-border)",
