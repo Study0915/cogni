@@ -10,14 +10,13 @@ import json
 
 from ..llm.client import LLMClient, MockLLMClient
 from ..llm.prompts import create_rag_messages, create_simple_messages
-from ..rag.retriever import Retriever
-from ..rag.embedder import LocalEmbedder, MockEmbedder
+from ..rag.unified_retriever import UnifiedRetriever
+from .settings import load_settings
 
 router = APIRouter()
 
 # Initialize components (will be properly initialized later)
 llm_client = None
-retriever = None
 
 
 def get_llm_client() -> LLMClient:
@@ -25,37 +24,32 @@ def get_llm_client() -> LLMClient:
     global llm_client
     if llm_client is None:
         try:
-            from ..core.config import settings
+            saved_settings = load_settings()
             llm_client = LLMClient(
-                provider=settings.DEFAULT_LLM_PROVIDER,
-                model=settings.DEFAULT_LLM_MODEL
+                api_key=saved_settings.api_key or None,
+                provider=saved_settings.llm_provider,
+                model=saved_settings.llm_model,
             )
             if not llm_client.is_configured():
                 print("Warning: LLM API key not configured, using mock client")
                 llm_client = MockLLMClient()
             else:
-                print(f"Using {settings.DEFAULT_LLM_PROVIDER} with model {settings.DEFAULT_LLM_MODEL}")
+                print(f"Using {saved_settings.llm_provider} with model {saved_settings.llm_model}")
         except Exception as e:
             print(f"Error initializing LLM client: {e}")
             llm_client = MockLLMClient()
     return llm_client
 
 
-def get_retriever() -> Retriever:
-    """Get or create retriever"""
-    global retriever
-    if retriever is None:
-        try:
-            # Try to use local embedder first
-            from ..rag.embedder import LocalEmbedder
-            embedder = LocalEmbedder()
-            retriever = Retriever(embedder=embedder)
-            print("Using local embedding model")
-        except Exception as e:
-            print(f"Failed to initialize local embedder: {e}")
-            print("Falling back to mock embedder")
-            retriever = Retriever(embedder=MockEmbedder())
-    return retriever
+def reset_llm_client():
+    """Force the next chat request to reload saved LLM settings."""
+    global llm_client
+    llm_client = None
+
+
+def get_retriever() -> UnifiedRetriever:
+    """Get the unified retriever singleton"""
+    return UnifiedRetriever.get_instance()
 
 
 class ChatMessage(BaseModel):
@@ -93,7 +87,7 @@ async def chat(request: ChatRequest):
         # Get relevant documents if using RAG
         sources = None
         if request.use_rag:
-            results = ret.retrieve(request.message, n_results=request.n_results)
+            results = ret.search(request.message, n_results=request.n_results)
             sources = results
             messages = create_rag_messages(request.message, results, history)
         else:
@@ -126,7 +120,7 @@ async def chat_stream(request: ChatRequest):
         # Get relevant documents if using RAG
         sources = []
         if request.use_rag:
-            results = ret.retrieve(request.message, n_results=request.n_results)
+            results = ret.search(request.message, n_results=request.n_results)
             sources = results
             messages = create_rag_messages(request.message, results, history)
         else:
@@ -154,10 +148,11 @@ async def chat_stream(request: ChatRequest):
 @router.get("/chat/health")
 async def chat_health():
     """Check chat service health"""
+    saved_settings = load_settings()
     client = get_llm_client()
     return {
         "status": "healthy",
-        "llm_provider": client.provider,
-        "llm_model": client.model,
-        "configured": client.is_configured()
+        "llm_provider": saved_settings.llm_provider,
+        "llm_model": saved_settings.llm_model,
+        "configured": bool(saved_settings.api_key) and client.is_configured()
     }
