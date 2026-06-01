@@ -46,7 +46,7 @@ class UnifiedRetriever:
             return
         if db_session is not None:
             self._load_from_db(db_session)
-        self._loaded = True
+            self._loaded = True
 
     def _load_from_db(self, db):
         """Load chunks from SQLite into the retriever"""
@@ -54,11 +54,14 @@ class UnifiedRetriever:
             from ..db.models import KnowledgeItem, Chunk
             chunks = db.query(Chunk).limit(1000).all()
             if chunks:
+                # Batch-fetch all related items
+                item_ids = {c.item_id for c in chunks}
+                items = db.query(KnowledgeItem).filter(KnowledgeItem.id.in_(item_ids)).all()
+                items_map = {i.id: i for i in items}
+
                 documents = []
                 for chunk in chunks:
-                    item = db.query(KnowledgeItem).filter(
-                        KnowledgeItem.id == chunk.item_id
-                    ).first()
+                    item = items_map.get(chunk.item_id)
                     documents.append({
                         "id": chunk.embedding_id or f"{chunk.item_id}:{chunk.chunk_index}",
                         "text": chunk.content,
