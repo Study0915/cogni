@@ -62,11 +62,19 @@ function ToastContainer({
 }) {
   return (
     <div
-      className="fixed top-4 right-4 z-50 flex flex-col gap-2"
+      className="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"
       style={{ maxWidth: "400px" }}
     >
       {toasts.map((toast) => (
-        <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
+        <div
+          key={toast.id}
+          className="pointer-events-auto"
+          style={{
+            animation: "toastSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
+          }}
+        >
+          <ToastItem toast={toast} onClose={() => removeToast(toast.id)} />
+        </div>
       ))}
     </div>
   );
@@ -144,14 +152,15 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
 
   return (
     <div
-      className="flex items-start gap-3 p-4 rounded-xl animate-slideInRight"
+      className="flex items-start gap-3 p-4 rounded-xl"
       style={{
         background: getBackgroundColor(),
         border: `1px solid ${getBorderColor()}`,
         backdropFilter: "blur(12px)",
+        boxShadow: "0 4px 24px rgba(0, 0, 0, 0.3)",
         opacity: isExiting ? 0 : 1,
-        transform: isExiting ? "translateX(100%)" : "translateX(0)",
-        transition: "all 0.3s ease",
+        transform: isExiting ? "translateX(100%) scale(0.9)" : "translateX(0) scale(1)",
+        transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       }}
     >
       <div className="flex-shrink-0 mt-0.5">{getIcon()}</div>

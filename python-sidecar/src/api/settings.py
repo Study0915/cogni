@@ -4,9 +4,7 @@ Settings API endpoints for configuration persistence
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import Optional, Dict, Any
 import json
-import os
 from pathlib import Path
 
 router = APIRouter()
@@ -82,6 +80,11 @@ async def update_settings(new_settings: Settings):
         
         # Save to file
         if save_settings(updated_settings):
+            try:
+                from .chat import reset_llm_client
+                reset_llm_client()
+            except Exception as e:
+                print(f"Could not reset LLM client: {e}")
             return {"status": "success", "message": "Settings updated successfully"}
         else:
             raise HTTPException(status_code=500, detail="Failed to save settings")
@@ -96,6 +99,11 @@ async def reset_settings():
     try:
         default_settings = Settings()
         if save_settings(default_settings):
+            try:
+                from .chat import reset_llm_client
+                reset_llm_client()
+            except Exception as e:
+                print(f"Could not reset LLM client: {e}")
             return {"status": "success", "message": "Settings reset to defaults"}
         else:
             raise HTTPException(status_code=500, detail="Failed to reset settings")

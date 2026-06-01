@@ -2,16 +2,13 @@
 Knowledge Insights API endpoints
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from typing import List, Dict, Optional
+from typing import List, Dict
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from ..db.database import get_db
-from ..db.models import KnowledgeItem, Chunk, Entity, Relation, ContentType
-from fastapi import Depends
+from ..db.models import KnowledgeItem, Chunk, Entity, Relation
 from datetime import datetime, timedelta
-import json
 
 router = APIRouter()
 
@@ -92,7 +89,7 @@ async def get_insights_summary(db: Session = Depends(get_db)):
             top_entities=top_entities_list
         )
         
-    except Exception as e:
+    except Exception:
         # Return mock data if database is empty
         return get_mock_insights()
 

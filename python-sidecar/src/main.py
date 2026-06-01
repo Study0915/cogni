@@ -16,8 +16,16 @@ from .api.graph import router as graph_router
 from .api.insights import router as insights_router
 from .api.tags import router as tags_router
 from .api.settings import router as settings_router
+from .api.search import router as search_router
 from .db.database import init_db
 from .core.auth import verify_api_key
+from .core.logging import setup_logging, get_logger
+
+# Setup logging
+log_level = os.getenv("COGNI_LOG_LEVEL", "INFO")
+log_file = os.getenv("COGNI_LOG_FILE", None)
+setup_logging(log_level=log_level, log_file=log_file)
+logger = get_logger(__name__)
 
 
 def get_allowed_origins() -> List[str]:
@@ -29,9 +37,9 @@ def get_allowed_origins() -> List[str]:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize database on startup"""
-    print("Initializing database...")
+    logger.info("Initializing database...")
     init_db()
-    print("Database initialized!")
+    logger.info("Database initialized!")
     yield
 
 
@@ -89,11 +97,18 @@ app.include_router(
     tags=["settings"],
     dependencies=[Depends(verify_api_key)]
 )
+app.include_router(
+    search_router,
+    prefix="/api",
+    tags=["search"],
+    dependencies=[Depends(verify_api_key)]
+)
 
 
 @app.get("/")
 async def root():
     """Root endpoint"""
+    logger.info("Root endpoint accessed")
     return {
         "message": "Cogni Sidecar is running",
         "version": "0.1.0",

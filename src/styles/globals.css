@@ -34,6 +34,26 @@
   --font-mono: 'Space Mono', monospace;
 }
 
+/* Light Theme */
+[data-theme="light"] {
+  --cogni-bg-deep: #f5f5f7;
+  --cogni-bg-surface: #ffffff;
+  --cogni-bg-elevated: #f0f0f2;
+  --cogni-bg-hover: #e8e8ec;
+  
+  --cogni-synapse-cyan: #0891b2;
+  --cogni-synapse-purple: #7c3aed;
+  --cogni-synapse-pink: #db2777;
+  --cogni-synapse-green: #059669;
+  
+  --cogni-text-primary: #1a1a2e;
+  --cogni-text-secondary: #6b7280;
+  --cogni-text-muted: #9ca3af;
+  
+  --cogni-border: #e5e7eb;
+  --cogni-border-active: #d1d5db;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -274,4 +294,182 @@ html {
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
+}
+
+/* ===== NEW ANIMATIONS ===== */
+
+/* Scale In */
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.animate-scaleIn {
+  animation: scaleIn 0.25s ease-out forwards;
+}
+
+/* Slide Up */
+@keyframes slideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-slideUp {
+  animation: slideUp 0.3s ease-out forwards;
+}
+
+/* Slide Down */
+@keyframes slideDown {
+  from { transform: translateY(-16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-slideDown {
+  animation: slideDown 0.3s ease-out forwards;
+}
+
+/* Staggered list item entrance */
+@keyframes listItemEnter {
+  from { transform: translateX(-12px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.animate-listItem {
+  animation: listItemEnter 0.3s ease-out forwards;
+}
+
+/* Neural ripple */
+@keyframes neuralRipple {
+  0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.4); }
+  70% { box-shadow: 0 0 0 12px rgba(0, 212, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0); }
+}
+
+.animate-neuralRipple {
+  animation: neuralRipple 1.5s ease-out infinite;
+}
+
+/* Synapse flash */
+@keyframes synapseFlash {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.animate-synapseFlash {
+  animation: synapseFlash 1s ease-in-out infinite;
+}
+
+/* Progress bar shimmer */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--cogni-bg-elevated) 25%,
+    var(--cogni-bg-hover) 50%,
+    var(--cogni-bg-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Toast slide-in from top */
+@keyframes toastSlideIn {
+  from { transform: translateX(100%) scale(0.9); opacity: 0; }
+  to { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+@keyframes toastSlideOut {
+  from { transform: translateX(0) scale(1); opacity: 1; }
+  to { transform: translateX(100%) scale(0.9); opacity: 0; }
+}
+
+/* Modal backdrop blur-in */
+@keyframes backdropIn {
+  from { backdrop-filter: blur(0px); opacity: 0; }
+  to { backdrop-filter: blur(4px); opacity: 1; }
+}
+
+.animate-backdropIn {
+  animation: backdropIn 0.2s ease-out forwards;
+}
+
+/* Button press */
+@keyframes buttonPress {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+.animate-buttonPress {
+  animation: buttonPress 0.2s ease-out;
+}
+
+/* Kbd badge pulse */
+@keyframes kbdPulse {
+  0%, 100% { border-color: var(--cogni-border); }
+  50% { border-color: var(--cogni-synapse-cyan); }
+}
+
+.animate-kbdPulse {
+  animation: kbdPulse 2s ease-in-out infinite;
+}
+
+/* Neural connection line draw */
+@keyframes lineDraw {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.animate-lineDraw {
+  animation: lineDraw 0.6s ease-out forwards;
+}
+
+/* Float animation for decorative elements */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Glow pulse for active elements */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(0, 212, 255, 0.2); }
+  50% { box-shadow: 0 0 20px rgba(0, 212, 255, 0.4); }
+}
+
+.animate-glowPulse {
+  animation: glowPulse 2s ease-in-out infinite;
+}
+
+/* Spinner with gradient */
+@keyframes spinGradient {
+  to { transform: rotate(360deg); }
+}
+
+.spinner-gradient {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--cogni-synapse-cyan);
+  border-right-color: var(--cogni-synapse-purple);
+  animation: spinGradient 0.8s linear infinite;
+}
+
+/* Skeleton pulse variant */
+@keyframes skeletonPulse {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+.skeleton-pulse {
+  animation: skeletonPulse 1.5s ease-in-out infinite;
 }

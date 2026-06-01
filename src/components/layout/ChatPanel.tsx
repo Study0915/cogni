@@ -134,18 +134,21 @@ export function ChatPanel() {
 
   if (!chatVisible) {
     return (
-      <button
-        onClick={toggleChat}
-        className="fixed bottom-6 right-6 p-4 rounded-2xl shadow-lg transition-all duration-300 hover:scale-110 z-50"
-        style={{
-          background: "linear-gradient(135deg, var(--cogni-synapse-cyan), var(--cogni-synapse-purple))",
-          boxShadow: "0 0 30px rgba(0, 212, 255, 0.3)",
-        }}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-      </button>
+        <button
+          onClick={toggleChat}
+          className="fixed bottom-6 right-6 p-4 rounded-2xl shadow-lg transition-all duration-300 hover:scale-110 hover:rotate-6 z-50 group"
+          style={{
+            background: "linear-gradient(135deg, var(--cogni-synapse-cyan), var(--cogni-synapse-purple))",
+            boxShadow: "0 0 30px rgba(0, 212, 255, 0.3)",
+          }}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span className="absolute -top-1 -right-1 text-[10px] px-1.5 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: "var(--cogni-bg-surface)", color: "var(--cogni-synapse-cyan)", fontFamily: "var(--font-mono)", border: "1px solid var(--cogni-border)" }}>
+            Ctrl+/
+          </span>
+        </button>
     );
   }
 
@@ -185,15 +188,24 @@ export function ChatPanel() {
             >
               AI Assistant
             </h2>
-            <p
-              className="text-xs"
-              style={{
-                color: streaming ? "var(--cogni-synapse-green)" : "var(--cogni-text-muted)",
-                fontFamily: "var(--font-mono)",
-              }}
-            >
-              {streaming ? "Thinking..." : "Ready"}
-            </p>
+            <div className="flex items-center gap-2">
+              {streaming && (
+                <div className="flex space-x-0.5">
+                  <div className="w-1.5 h-1.5 rounded-full animate-synapseFlash" style={{ background: "var(--cogni-synapse-green)" }} />
+                  <div className="w-1.5 h-1.5 rounded-full animate-synapseFlash" style={{ background: "var(--cogni-synapse-green)", animationDelay: "0.2s" }} />
+                  <div className="w-1.5 h-1.5 rounded-full animate-synapseFlash" style={{ background: "var(--cogni-synapse-green)", animationDelay: "0.4s" }} />
+                </div>
+              )}
+              <p
+                className="text-xs"
+                style={{
+                  color: streaming ? "var(--cogni-synapse-green)" : "var(--cogni-text-muted)",
+                  fontFamily: "var(--font-mono)",
+                }}
+              >
+                {streaming ? "Thinking..." : "Ready"}
+              </p>
+            </div>
           </div>
         </div>
         <button
@@ -411,15 +423,26 @@ export function ChatPanel() {
             )}
           </button>
         </div>
-        <p
-          className="text-xs mt-2 text-center"
-          style={{
-            color: "var(--cogni-text-muted)",
-            fontFamily: "var(--font-mono)",
-          }}
-        >
-          Press Enter to send
-        </p>
+        <div className="flex items-center justify-center gap-3 mt-2">
+          <span
+            className="text-xs"
+            style={{
+              color: "var(--cogni-text-muted)",
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            <kbd className="px-1 py-0.5 rounded mx-0.5" style={{ background: "var(--cogni-bg-elevated)", color: "var(--cogni-synapse-cyan)" }}>Enter</kbd> to send
+          </span>
+          <span
+            className="text-xs"
+            style={{
+              color: "var(--cogni-text-muted)",
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            <kbd className="px-1 py-0.5 rounded mx-0.5" style={{ background: "var(--cogni-bg-elevated)", color: "var(--cogni-synapse-cyan)" }}>Ctrl+/</kbd> to toggle
+          </span>
+        </div>
       </div>
     </aside>
   );

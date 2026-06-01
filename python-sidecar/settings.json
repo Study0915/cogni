@@ -1,0 +1,13 @@
+{
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "api_key": "",
+  "theme": "dark",
+  "language": "en",
+  "embedding_provider": "local",
+  "embedding_model": "all-MiniLM-L6-v2",
+  "chunk_size": 1000,
+  "chunk_overlap": 200,
+  "max_entities_per_doc": 20,
+  "max_relations_per_doc": 30
+}

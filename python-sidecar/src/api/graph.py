@@ -2,13 +2,12 @@
 Knowledge Graph API endpoints
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
-from typing import List, Dict, Optional
+from typing import List, Dict
 from sqlalchemy.orm import Session
 from ..db.database import get_db
 from ..db.models import Entity, Relation
-from fastapi import Depends
 
 router = APIRouter()
 
@@ -65,7 +64,7 @@ async def get_graph(db: Session = Depends(get_db)):
         
         return GraphData(nodes=nodes, edges=edges)
         
-    except Exception as e:
+    except Exception:
         # Return mock data if database is empty
         return get_mock_graph_data()
 

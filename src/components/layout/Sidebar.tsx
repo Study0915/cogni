@@ -1,4 +1,6 @@
 import { ViewType, useAppStore } from "../../stores/appStore";
+import { useState } from "react";
+import { ShortcutsHelpPanel } from "../ui/ShortcutsHelpPanel";
 
 interface NavItem {
   id: ViewType;
@@ -70,8 +72,11 @@ const navItems: NavItem[] = [
 export function Sidebar() {
   const { currentView, setCurrentView, sidebarCollapsed, toggleSidebar } =
     useAppStore();
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   return (
+    <>
+    <ShortcutsHelpPanel isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
     <aside
       className={`
         flex flex-col border-r transition-all duration-300 ease-in-out
@@ -222,12 +227,47 @@ export function Sidebar() {
 
       {/* Footer */}
       <div 
-        className="p-4 border-t"
+        className="p-3 border-t space-y-2"
         style={{ borderColor: 'var(--cogni-border)' }}
       >
+        {/* Help button */}
+        <button
+          onClick={() => setShowShortcuts(true)}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-all"
+          style={{
+            background: 'var(--cogni-bg-elevated)',
+            color: 'var(--cogni-text-muted)',
+            border: '1px solid var(--cogni-border)',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = 'var(--cogni-synapse-purple)';
+            e.currentTarget.style.color = 'var(--cogni-text-primary)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = 'var(--cogni-border)';
+            e.currentTarget.style.color = 'var(--cogni-text-muted)';
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          {!sidebarCollapsed && (
+            <>
+              <span className="flex-1 text-left text-sm" style={{ fontFamily: 'var(--font-display)' }}>
+                Shortcuts
+              </span>
+              <kbd className="text-xs px-1.5 py-0.5 rounded" style={{ background: 'var(--cogni-bg-hover)', fontFamily: 'var(--font-mono)' }}>
+                ?
+              </kbd>
+            </>
+          )}
+        </button>
+
         {!sidebarCollapsed && (
           <div 
-            className="text-xs"
+            className="text-xs text-center"
             style={{ 
               color: 'var(--cogni-text-muted)',
               fontFamily: 'var(--font-mono)',
@@ -238,5 +278,6 @@ export function Sidebar() {
         )}
       </div>
     </aside>
+    </>
   );
 }

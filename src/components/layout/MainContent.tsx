@@ -4,6 +4,15 @@ import { VirtualGrid } from "../ui/VirtualList";
 import { API_ENDPOINTS } from "../../config/api";
 import { get, uploadFile, ApiError } from "../../utils/apiClient";
 import { useToast } from "../ui/Toast";
+import { ProgressBar } from "../ui/ProgressBar";
+import { LoadingOverlay } from "../ui/LoadingOverlay";
+
+interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  count: number;
+}
 
 interface ProcessingFile {
   name: string;
@@ -11,18 +20,29 @@ interface ProcessingFile {
   status: "pending" | "processing" | "done" | "error";
 }
 
-export function KnowledgeView() {
+interface KnowledgeViewProps {
+  refreshKey?: number;
+}
+
+export function KnowledgeView({ refreshKey = 0 }: KnowledgeViewProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [items, setItems] = useState<KnowledgeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingFiles, setProcessingFiles] = useState<ProcessingFile[]>([]);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const { setSelectedItemId } = useAppStore();
   const { addToast } = useToast();
 
   useEffect(() => {
     fetchItems();
+    fetchTags();
   }, []);
+
+  useEffect(() => {
+    fetchItems();
+  }, [refreshKey]);
 
   const fetchItems = async () => {
     try {
@@ -39,6 +59,22 @@ export function KnowledgeView() {
       setLoading(false);
     }
   };
+
+  const fetchTags = async () => {
+    try {
+      const data = await get<Tag[]>(API_ENDPOINTS.tags);
+      setTags(data);
+    } catch {
+      // Tags not available yet
+    }
+  };
+
+  const filteredItems = selectedTag
+    ? items.filter((item) => {
+        const itemTags = (item.metadata?.tags as string[]) || [];
+        return itemTags.includes(selectedTag);
+      })
+    : items;
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -173,19 +209,28 @@ export function KnowledgeView() {
             Knowledge Base
           </h2>
           <p style={{ color: "var(--cogni-text-secondary)" }}>
-            {items.length} items in your knowledge base
+            {filteredItems.length} items{selectedTag ? ` tagged "${selectedTag}"` : ""} in your knowledge base
           </p>
         </div>
         <button
-          className="px-4 py-2 rounded-xl transition-all"
+          className="px-4 py-2 rounded-xl transition-all group relative"
           style={{
             background: "linear-gradient(135deg, var(--cogni-synapse-cyan), var(--cogni-synapse-purple))",
             color: "white",
             fontFamily: "var(--font-display)",
           }}
           onClick={() => document.getElementById("file-input")?.click()}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = "scale(1.02)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = "scale(1)";
+          }}
         >
           + Add Files
+          <span className="absolute -top-2 -right-2 text-[10px] px-1.5 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: "var(--cogni-bg-surface)", color: "var(--cogni-synapse-cyan)", fontFamily: "var(--font-mono)", border: "1px solid var(--cogni-border)" }}>
+            Ctrl+N
+          </span>
         </button>
         <input
           id="file-input"
@@ -200,6 +245,49 @@ export function KnowledgeView() {
           }}
         />
       </div>
+
+      {/* Tag Filter Bar */}
+      {tags.length > 0 && (
+        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+          <button
+            onClick={() => setSelectedTag(null)}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap"
+            style={{
+              background: !selectedTag ? "linear-gradient(135deg, var(--cogni-synapse-cyan), var(--cogni-synapse-purple))" : "var(--cogni-bg-elevated)",
+              color: !selectedTag ? "white" : "var(--cogni-text-secondary)",
+              fontFamily: "var(--font-mono)",
+              border: `1px solid ${!selectedTag ? "transparent" : "var(--cogni-border)"}`,
+            }}
+          >
+            All
+          </button>
+          {tags.map((tag) => (
+            <button
+              key={tag.id}
+              onClick={() => setSelectedTag(selectedTag === tag.name ? null : tag.name)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex items-center gap-1.5"
+              style={{
+                background: selectedTag === tag.name ? `${tag.color}20` : "var(--cogni-bg-elevated)",
+                color: selectedTag === tag.name ? tag.color : "var(--cogni-text-secondary)",
+                fontFamily: "var(--font-mono)",
+                border: `1px solid ${selectedTag === tag.name ? tag.color : "var(--cogni-border)"}`,
+              }}
+            >
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ background: tag.color }}
+              />
+              {tag.name}
+              <span
+                className="text-[10px] px-1 py-0.5 rounded"
+                style={{ background: "var(--cogni-bg-hover)" }}
+              >
+                {tag.count}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Drop Zone */}
       <div
@@ -262,11 +350,23 @@ export function KnowledgeView() {
         {/* Processing indicator */}
         {processingFiles.length > 0 && (
           <div
-            className="p-4"
+            className="p-4 space-y-3"
             style={{ borderTop: "1px solid var(--cogni-border)" }}
           >
+            <div className="flex items-center gap-2 mb-2">
+              <div className="spinner-gradient" style={{ width: "14px", height: "14px" }} />
+              <span
+                className="text-xs font-medium"
+                style={{
+                  color: "var(--cogni-synapse-cyan)",
+                  fontFamily: "var(--font-display)",
+                }}
+              >
+                Processing {processingFiles.length} file{processingFiles.length > 1 ? "s" : ""}
+              </span>
+            </div>
             {processingFiles.map((file, index) => (
-              <div key={index} className="flex items-center gap-3 mb-2 last:mb-0">
+              <div key={index} className="flex items-center gap-3">
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-1">
                     <span
@@ -296,21 +396,12 @@ export function KnowledgeView() {
                         : `${file.progress}%`}
                     </span>
                   </div>
-                  <div
-                    className="h-1 rounded-full overflow-hidden"
-                    style={{ background: "var(--cogni-bg-elevated)" }}
-                  >
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${file.progress}%`,
-                        background:
-                          file.status === "error"
-                            ? "var(--cogni-synapse-pink)"
-                            : "linear-gradient(90deg, var(--cogni-synapse-cyan), var(--cogni-synapse-purple))",
-                      }}
-                    />
-                  </div>
+                  <ProgressBar
+                    progress={file.progress}
+                    variant={file.status === "error" ? "error" : file.status === "done" ? "success" : "gradient"}
+                    size="sm"
+                    animated={file.status === "pending" || file.status === "processing"}
+                  />
                 </div>
               </div>
             ))}
@@ -320,20 +411,12 @@ export function KnowledgeView() {
 
       {/* Knowledge Items Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div
-              key={i}
-              className="p-5 rounded-xl thinking-gradient"
-              style={{ height: "120px" }}
-            />
-          ))}
-        </div>
-      ) : items.length > 0 ? (
-        items.length > 50 ? (
+        <LoadingOverlay isVisible={true} message="Loading knowledge base..." />
+      ) : filteredItems.length > 0 ? (
+        filteredItems.length > 50 ? (
           // Use virtual scrolling for large lists
           <VirtualGrid
-            items={items}
+            items={filteredItems}
             columns={3}
             itemHeight={120}
             containerHeight={600}
@@ -375,15 +458,15 @@ export function KnowledgeView() {
         ) : (
           // Regular grid for smaller lists
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((item, index) => (
+            {filteredItems.map((item, index) => (
               <div
                 key={item.id}
-                className="p-5 rounded-xl hover-lift cursor-pointer animate-fadeIn"
+                className="p-5 rounded-xl hover-lift cursor-pointer"
                 style={{
                   background: "var(--cogni-bg-surface)",
                   border: `1px solid ${selectedItem === item.id ? "var(--cogni-synapse-cyan)" : "var(--cogni-border)"}`,
-                  animationDelay: `${index * 50}ms`,
                   boxShadow: selectedItem === item.id ? "0 0 20px rgba(0, 212, 255, 0.15)" : "none",
+                  animation: `listItemEnter 0.3s ease-out ${index * 40}ms both`,
                 }}
                 onClick={() => {
                   setSelectedItem(item.id);
@@ -393,12 +476,14 @@ export function KnowledgeView() {
                   if (selectedItem !== item.id) {
                     e.currentTarget.style.borderColor = "var(--cogni-border-active)";
                     e.currentTarget.style.transform = "translateY(-2px)";
+                    e.currentTarget.style.boxShadow = "0 4px 20px rgba(0, 0, 0, 0.2)";
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (selectedItem !== item.id) {
                     e.currentTarget.style.borderColor = "var(--cogni-border)";
                     e.currentTarget.style.transform = "translateY(0)";
+                    e.currentTarget.style.boxShadow = "none";
                   }
                 }}
               >

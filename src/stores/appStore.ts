@@ -12,6 +12,13 @@ export interface KnowledgeItem {
   metadata?: Record<string, unknown>;
 }
 
+export interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  count: number;
+}
+
 interface AppState {
   // Current view
   currentView: ViewType;
@@ -33,6 +40,12 @@ interface AppState {
   knowledgeItems: KnowledgeItem[];
   setKnowledgeItems: (items: KnowledgeItem[]) => void;
   addKnowledgeItem: (item: KnowledgeItem) => void;
+
+  // Tags
+  tags: Tag[];
+  setTags: (tags: Tag[]) => void;
+  selectedTagFilter: string | null;
+  setSelectedTagFilter: (tag: string | null) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -60,4 +73,10 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({
       knowledgeItems: [item, ...state.knowledgeItems],
     })),
+
+  // Tags
+  tags: [],
+  setTags: (tags) => set({ tags }),
+  selectedTagFilter: null,
+  setSelectedTagFilter: (tag) => set({ selectedTagFilter: tag }),
 }));

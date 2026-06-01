@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { API_ENDPOINTS } from "../../config/api";
 import { get, post, ApiError } from "../../utils/apiClient";
 import { useToast } from "../ui/Toast";
+import { ExportData } from "./ExportData";
+import { ImportData } from "./ImportData";
 
 interface Settings {
   llm_provider: string;
@@ -82,7 +84,7 @@ export function SettingsView() {
     }
   };
 
-  const handleChange = (field: keyof Settings, value: string) => {
+  const handleChange = <K extends keyof Settings>(field: K, value: Settings[K]) => {
     setSettings((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -649,6 +651,59 @@ export function SettingsView() {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Data Management */}
+      <div
+        className="p-6 rounded-xl mb-6"
+        style={{
+          background: "var(--cogni-bg-surface)",
+          border: "1px solid var(--cogni-border)",
+        }}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div
+            className="w-10 h-10 rounded-lg flex items-center justify-center"
+            style={{
+              background: "linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(168, 85, 247, 0.2))",
+            }}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--cogni-synapse-cyan)"
+              strokeWidth="2"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+          </div>
+          <div>
+            <h3
+              className="font-semibold"
+              style={{
+                color: "var(--cogni-text-primary)",
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              Data Management
+            </h3>
+            <p
+              className="text-sm"
+              style={{ color: "var(--cogni-text-secondary)" }}
+            >
+              Import and export your knowledge base
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <ExportData />
+          <ImportData />
         </div>
       </div>
 

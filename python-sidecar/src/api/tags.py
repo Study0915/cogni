@@ -44,7 +44,7 @@ async def get_tags(db: Session = Depends(get_db)):
                     item_tags = metadata.get("tags", [])
                     for tag in item_tags:
                         tag_counts[tag] = tag_counts.get(tag, 0) + 1
-                except:
+                except (json.JSONDecodeError, AttributeError):
                     pass
         
         # Format response
@@ -59,7 +59,7 @@ async def get_tags(db: Session = Depends(get_db)):
         
         return sorted(tags, key=lambda t: t.count, reverse=True)
         
-    except Exception as e:
+    except Exception:
         return []
 
 
@@ -80,7 +80,7 @@ async def add_tag_to_item(
         if item.metadata_json:
             try:
                 metadata = json.loads(item.metadata_json)
-            except:
+            except (json.JSONDecodeError, AttributeError):
                 pass
         
         tags = metadata.get("tags", [])
@@ -115,7 +115,7 @@ async def remove_tag_from_item(
         if item.metadata_json:
             try:
                 metadata = json.loads(item.metadata_json)
-            except:
+            except (json.JSONDecodeError, AttributeError):
                 pass
         
         tags = metadata.get("tags", [])

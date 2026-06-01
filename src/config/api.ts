@@ -14,6 +14,15 @@ export const API_ENDPOINTS = {
   // Items
   items: `${API_BASE_URL}/api/items`,
   item: (id: string) => `${API_BASE_URL}/api/items/${id}`,
+  itemsExport: `${API_BASE_URL}/api/items/export`,
+  itemsImport: `${API_BASE_URL}/api/items/import`,
+  itemsBulkDelete: `${API_BASE_URL}/api/items/bulk-delete`,
+  
+  // Tags
+  tags: `${API_BASE_URL}/api/tags`,
+  tagItem: (itemId: string) => `${API_BASE_URL}/api/tags/${itemId}`,
+  tagDelete: (itemId: string, tagName: string) => `${API_BASE_URL}/api/tags/${itemId}/${encodeURIComponent(tagName)}`,
+  tagSuggestions: `${API_BASE_URL}/api/tags/suggestions`,
   
   // Ingest
   ingest: `${API_BASE_URL}/api/ingest`,
@@ -23,6 +32,10 @@ export const API_ENDPOINTS = {
   chat: `${API_BASE_URL}/api/chat`,
   chatStream: `${API_BASE_URL}/api/chat/stream`,
   chatHealth: `${API_BASE_URL}/api/chat/health`,
+  
+  // Search
+  search: `${API_BASE_URL}/api/search`,
+  searchHealth: `${API_BASE_URL}/api/search/health`,
   
   // Graph
   graph: `${API_BASE_URL}/api/graph`,

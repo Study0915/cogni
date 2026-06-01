@@ -2,100 +2,113 @@
 Parser factory for selecting the right parser
 """
 
+from importlib import import_module
 from typing import Optional
 from .base import BaseParser, ParsedContent
-from .pdf_parser import PDFParser
-from .markdown_parser import MarkdownParser
-from .code_parser import CodeParser
-from .image_parser import ImageParser
-from .audio_parser import AudioParser
-from .office_parser import DocxParser, XlsxParser, PptxParser
-from .notebook_parser import NotebookParser
-from .web_parser import HtmlParser
 
 
 class ParserFactory:
     """Factory for creating parsers"""
+
+    PARSER_CLASSES = {
+        "PDFParser": (".pdf_parser", "PDFParser"),
+        "MarkdownParser": (".markdown_parser", "MarkdownParser"),
+        "CodeParser": (".code_parser", "CodeParser"),
+        "ImageParser": (".image_parser", "ImageParser"),
+        "AudioParser": (".audio_parser", "AudioParser"),
+        "DocxParser": (".office_parser", "DocxParser"),
+        "XlsxParser": (".office_parser", "XlsxParser"),
+        "PptxParser": (".office_parser", "PptxParser"),
+        "NotebookParser": (".notebook_parser", "NotebookParser"),
+        "HtmlParser": (".web_parser", "HtmlParser"),
+    }
     
     # File extension to parser mapping
     PARSERS = {
         # Documents
-        '.pdf': PDFParser,
-        '.md': MarkdownParser,
-        '.markdown': MarkdownParser,
+        '.pdf': "PDFParser",
+        '.md': "MarkdownParser",
+        '.markdown': "MarkdownParser",
         
         # Office
-        '.docx': DocxParser,
-        '.doc': DocxParser,
-        '.xlsx': XlsxParser,
-        '.xls': XlsxParser,
-        '.pptx': PptxParser,
-        '.ppt': PptxParser,
+        '.docx': "DocxParser",
+        '.doc': "DocxParser",
+        '.xlsx': "XlsxParser",
+        '.xls': "XlsxParser",
+        '.pptx': "PptxParser",
+        '.ppt': "PptxParser",
         
         # Notebooks
-        '.ipynb': NotebookParser,
+        '.ipynb': "NotebookParser",
         
         # Web
-        '.html': HtmlParser,
-        '.htm': HtmlParser,
+        '.html': "HtmlParser",
+        '.htm': "HtmlParser",
         
         # Code
-        '.py': CodeParser,
-        '.js': CodeParser,
-        '.ts': CodeParser,
-        '.jsx': CodeParser,
-        '.tsx': CodeParser,
-        '.rs': CodeParser,
-        '.go': CodeParser,
-        '.java': CodeParser,
-        '.cpp': CodeParser,
-        '.c': CodeParser,
-        '.h': CodeParser,
-        '.rb': CodeParser,
-        '.php': CodeParser,
-        '.swift': CodeParser,
-        '.kt': CodeParser,
-        '.scala': CodeParser,
-        '.r': CodeParser,
-        '.m': CodeParser,
-        '.sql': CodeParser,
-        '.sh': CodeParser,
-        '.bash': CodeParser,
-        '.zsh': CodeParser,
-        '.yml': CodeParser,
-        '.yaml': CodeParser,
-        '.toml': CodeParser,
-        '.json': CodeParser,
-        '.xml': CodeParser,
-        '.css': CodeParser,
-        '.scss': CodeParser,
-        '.less': CodeParser,
+        '.py': "CodeParser",
+        '.js': "CodeParser",
+        '.ts': "CodeParser",
+        '.jsx': "CodeParser",
+        '.tsx': "CodeParser",
+        '.rs': "CodeParser",
+        '.go': "CodeParser",
+        '.java': "CodeParser",
+        '.cpp': "CodeParser",
+        '.c': "CodeParser",
+        '.h': "CodeParser",
+        '.rb': "CodeParser",
+        '.php': "CodeParser",
+        '.swift': "CodeParser",
+        '.kt': "CodeParser",
+        '.scala': "CodeParser",
+        '.r': "CodeParser",
+        '.m': "CodeParser",
+        '.sql': "CodeParser",
+        '.sh': "CodeParser",
+        '.bash': "CodeParser",
+        '.zsh': "CodeParser",
+        '.yml': "CodeParser",
+        '.yaml': "CodeParser",
+        '.toml': "CodeParser",
+        '.json': "CodeParser",
+        '.xml': "CodeParser",
+        '.css': "CodeParser",
+        '.scss': "CodeParser",
+        '.less': "CodeParser",
         
         # Images
-        '.jpg': ImageParser,
-        '.jpeg': ImageParser,
-        '.png': ImageParser,
-        '.gif': ImageParser,
-        '.bmp': ImageParser,
-        '.tiff': ImageParser,
-        '.webp': ImageParser,
-        '.svg': ImageParser,
+        '.jpg': "ImageParser",
+        '.jpeg': "ImageParser",
+        '.png': "ImageParser",
+        '.gif': "ImageParser",
+        '.bmp': "ImageParser",
+        '.tiff': "ImageParser",
+        '.webp': "ImageParser",
+        '.svg': "ImageParser",
         
         # Audio
-        '.mp3': AudioParser,
-        '.wav': AudioParser,
-        '.ogg': AudioParser,
-        '.flac': AudioParser,
-        '.m4a': AudioParser,
-        '.aac': AudioParser,
-        '.wma': AudioParser,
+        '.mp3': "AudioParser",
+        '.wav': "AudioParser",
+        '.ogg': "AudioParser",
+        '.flac': "AudioParser",
+        '.m4a': "AudioParser",
+        '.aac': "AudioParser",
+        '.wma': "AudioParser",
     }
+
+    @classmethod
+    def _load_parser_class(cls, parser_name: str):
+        module_name, class_name = cls.PARSER_CLASSES[parser_name]
+        module = import_module(module_name, package=__package__)
+        return getattr(module, class_name)
     
     @classmethod
     def get_parser(cls, filename: str) -> Optional[BaseParser]:
         """Get parser for file type"""
-        for ext, parser_class in cls.PARSERS.items():
+        for ext, parser_name in cls.PARSERS.items():
             if filename.lower().endswith(ext):
+                parser_class = cls._load_parser_class(parser_name)
                 return parser_class()
         return None
     
