@@ -7,6 +7,24 @@ from .retriever import Retriever
 from .embedder import MockEmbedder
 
 
+def normalize_score(score: float, source: str) -> Dict:
+    """Normalize score to 0-100 range with source and confidence"""
+    if source == "chromadb":
+        normalized = max(0, min(100, (1 - score) * 100))
+    elif source == "simple_vector":
+        normalized = max(0, min(100, score * 100))
+    elif source == "text_fallback":
+        normalized = max(0, min(100, score * 100))
+    else:
+        normalized = max(0, min(100, score * 100))
+
+    return {
+        "score": round(normalized, 1),
+        "source": source,
+        "confidence": "high" if normalized >= 70 else "medium" if normalized >= 40 else "low"
+    }
+
+
 class UnifiedRetriever:
     """Singleton retriever for search and chat"""
     _instance = None

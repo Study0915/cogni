@@ -95,3 +95,49 @@ class TestUnifiedRetrieverAddDocuments:
             {"id": "test1", "text": "test content", "metadata": {}}
         ])
         assert instance.get_count() == initial_count + 1
+
+
+class TestScoreNormalization:
+    """Test score normalization across backends"""
+
+    def test_normalize_chromadb_score(self):
+        """ChromaDB distance 0.3 → similarity 70"""
+        from src.rag.unified_retriever import normalize_score
+        result = normalize_score(0.3, "chromadb")
+        assert result["score"] == 70.0
+        assert result["source"] == "chromadb"
+        assert result["confidence"] == "high"
+
+    def test_normalize_simple_vector_score(self):
+        """SimpleVectorStore cosine 0.8 → score 80"""
+        from src.rag.unified_retriever import normalize_score
+        result = normalize_score(0.8, "simple_vector")
+        assert result["score"] == 80.0
+        assert result["source"] == "simple_vector"
+        assert result["confidence"] == "high"
+
+    def test_normalize_text_fallback_score(self):
+        """Text fallback 0.5 → score 50"""
+        from src.rag.unified_retriever import normalize_score
+        result = normalize_score(0.5, "text_fallback")
+        assert result["score"] == 50.0
+        assert result["source"] == "text_fallback"
+        assert result["confidence"] == "medium"
+
+    def test_normalize_clamps_to_0_100(self):
+        """Scores are clamped to 0-100 range"""
+        from src.rag.unified_retriever import normalize_score
+        result_high = normalize_score(2.0, "simple_vector")
+        assert result_high["score"] == 100.0
+        result_low = normalize_score(-0.5, "simple_vector")
+        assert result_low["score"] == 0.0
+
+    def test_confidence_levels(self):
+        """Confidence levels are correct"""
+        from src.rag.unified_retriever import normalize_score
+        high = normalize_score(0.8, "simple_vector")
+        assert high["confidence"] == "high"
+        medium = normalize_score(0.5, "simple_vector")
+        assert medium["confidence"] == "medium"
+        low = normalize_score(0.2, "simple_vector")
+        assert low["confidence"] == "low"
