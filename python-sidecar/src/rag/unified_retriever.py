@@ -1,0 +1,114 @@
+"""
+Unified retriever singleton shared by search and chat APIs
+"""
+
+from typing import List, Dict, Optional
+from .retriever import Retriever
+from .embedder import MockEmbedder
+
+
+class UnifiedRetriever:
+    """Singleton retriever for search and chat"""
+    _instance = None
+
+    @classmethod
+    def get_instance(cls) -> 'UnifiedRetriever':
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance
+
+    @classmethod
+    def reset_instance(cls):
+        """Reset singleton (for testing)"""
+        cls._instance = None
+
+    def __init__(self):
+        try:
+            from .embedder import LocalEmbedder
+            embedder = LocalEmbedder()
+        except Exception as e:
+            print(f"Failed to initialize LocalEmbedder: {e}, using MockEmbedder")
+            embedder = MockEmbedder(dimension=384)
+        self._retriever = Retriever(embedder=embedder)
+        self._loaded = False
+
+    @property
+    def embedder(self):
+        return self._retriever.embedder
+
+    @property
+    def vector_store(self):
+        return self._retriever.vector_store
+
+    def ensure_loaded(self, db_session=None):
+        """Lazy-load chunks from database on first search"""
+        if self._loaded:
+            return
+        if db_session is not None:
+            self._load_from_db(db_session)
+        self._loaded = True
+
+    def _load_from_db(self, db):
+        """Load chunks from SQLite into the retriever"""
+        try:
+            from ..db.models import KnowledgeItem, Chunk
+            chunks = db.query(Chunk).limit(1000).all()
+            if chunks:
+                documents = []
+                for chunk in chunks:
+                    item = db.query(KnowledgeItem).filter(
+                        KnowledgeItem.id == chunk.item_id
+                    ).first()
+                    documents.append({
+                        "id": chunk.embedding_id or f"{chunk.item_id}:{chunk.chunk_index}",
+                        "text": chunk.content,
+                        "metadata": {
+                            "item_id": chunk.item_id,
+                            "title": item.title if item else "Unknown",
+                            "content_type": item.content_type.value if item else "unknown",
+                            "chunk_index": chunk.chunk_index,
+                        }
+                    })
+                self._retriever.add_documents(documents)
+                print(f"UnifiedRetriever: loaded {len(documents)} chunks from DB")
+        except Exception as e:
+            print(f"UnifiedRetriever: failed to load from DB: {e}")
+
+    def search(
+        self,
+        query: str,
+        n_results: int = 10,
+        offset: int = 0,
+        content_type: Optional[str] = None
+    ) -> List[Dict]:
+        """Search with optional content_type filter and pagination"""
+        # Get more results than needed if filtering or paginating
+        fetch_limit = n_results + offset
+        if content_type:
+            fetch_limit = max(fetch_limit * 3, 50)  # Fetch more for filtering
+
+        results = self._retriever.retrieve(query, fetch_limit)
+
+        # Apply content_type filter
+        if content_type:
+            results = [
+                r for r in results
+                if r.get("metadata", {}).get("content_type") == content_type
+            ]
+
+        # Apply pagination
+        results = results[offset:offset + n_results]
+        return results
+
+    def add_documents(self, documents: List[Dict]):
+        """Add documents to the index"""
+        self._retriever.add_documents(documents)
+
+    def get_count(self) -> int:
+        """Get number of indexed documents"""
+        return self._retriever.get_count()
+
+    def get_related_entities(self, item_id: str, limit: int = 3) -> List[Dict]:
+        """Get entities related to an item via the knowledge graph"""
+        # Placeholder - will be implemented in Task 7
+        return []
