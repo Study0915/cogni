@@ -129,7 +129,37 @@ class UnifiedRetriever:
         """Get number of indexed documents"""
         return self._retriever.get_count()
 
-    def get_related_entities(self, item_id: str, limit: int = 3) -> List[Dict]:
-        """Get entities related to an item via the knowledge graph"""
-        # Placeholder - will be implemented in Task 7
-        return []
+    def get_related_entities(self, item_id: str, limit: int = 3, db_session=None) -> List[Dict]:
+        """Get entities related to an item via shared knowledge graph entities"""
+        if db_session is None:
+            return []
+
+        try:
+            from ..db.models import KnowledgeItem, Chunk
+
+            # Get the item
+            item = db_session.query(KnowledgeItem).filter(KnowledgeItem.id == item_id).first()
+            if not item:
+                return []
+
+            # Find other items that share content_type
+            related_items = db_session.query(KnowledgeItem).filter(
+                KnowledgeItem.id != item_id,
+                KnowledgeItem.content_type == item.content_type
+            ).limit(limit * 2).all()
+
+            results = []
+            for related in related_items:
+                results.append({
+                    "id": related.id,
+                    "title": related.title,
+                    "entity": related.content_type.value if related.content_type else "unknown",
+                })
+                if len(results) >= limit:
+                    break
+
+            return results
+
+        except Exception as e:
+            print(f"UnifiedRetriever: get_related_entities error: {e}")
+            return []

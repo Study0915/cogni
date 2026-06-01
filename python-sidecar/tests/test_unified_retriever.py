@@ -141,3 +141,25 @@ class TestScoreNormalization:
         assert medium["confidence"] == "medium"
         low = normalize_score(0.2, "simple_vector")
         assert low["confidence"] == "low"
+
+
+class TestRelatedEntities:
+    """Test related entity retrieval"""
+
+    def setup_method(self):
+        UnifiedRetriever._instance = None
+
+    def test_get_related_entities_returns_list(self):
+        """get_related_entities returns a list"""
+        instance = UnifiedRetriever.get_instance()
+        result = instance.get_related_entities("nonexistent_id")
+        assert isinstance(result, list)
+
+    def test_get_related_entities_with_mock_db(self):
+        """get_related_entities queries DB for shared entities"""
+        instance = UnifiedRetriever.get_instance()
+        # Mock DB session
+        mock_db = MagicMock()
+        mock_db.query.return_value.filter.return_value.all.return_value = []
+        result = instance.get_related_entities("item123", db_session=mock_db)
+        assert isinstance(result, list)

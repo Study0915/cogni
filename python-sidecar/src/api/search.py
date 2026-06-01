@@ -26,6 +26,12 @@ class IndexStatus(BaseModel):
     backend: str
 
 
+class RelatedEntity(BaseModel):
+    id: str
+    title: str
+    entity: str
+
+
 class SearchResult(BaseModel):
     id: str
     text: str
@@ -33,7 +39,7 @@ class SearchResult(BaseModel):
     score: float
     score_source: str = ""
     confidence: str = ""
-    related_entities: List[Dict] = []
+    related_entities: List[RelatedEntity] = []
 
 
 class SearchResponse(BaseModel):
@@ -80,7 +86,9 @@ async def search_knowledge(
             normalized = normalize_score(raw_score, score_source)
 
             item_id = metadata.get("item_id", result.get("id", "").split(":")[0])
-            related = retriever.get_related_entities(item_id)
+            related = retriever.get_related_entities(
+                item_id, limit=3, db_session=db
+            )
 
             search_results.append(SearchResult(
                 id=result.get("id", ""),
