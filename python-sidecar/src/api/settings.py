@@ -49,7 +49,7 @@ def save_settings(settings: Settings) -> bool:
         SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
         
         with open(SETTINGS_FILE, 'w', encoding='utf-8') as f:
-            json.dump(settings.dict(), f, indent=2, ensure_ascii=False)
+            json.dump(settings.model_dump(), f, indent=2, ensure_ascii=False)
         return True
     except Exception as e:
         print(f"Error saving settings: {e}")
@@ -60,7 +60,7 @@ def save_settings(settings: Settings) -> bool:
 async def get_settings():
     """Get current settings"""
     settings = load_settings()
-    return settings.dict()
+    return settings.model_dump()
 
 
 @router.post("/settings")
@@ -71,8 +71,8 @@ async def update_settings(new_settings: Settings):
         current_settings = load_settings()
         
         # Update with new values
-        updated_data = current_settings.dict()
-        for key, value in new_settings.dict(exclude_unset=True).items():
+        updated_data = current_settings.model_dump()
+        for key, value in new_settings.model_dump(exclude_unset=True).items():
             updated_data[key] = value
         
         # Create updated settings
@@ -116,6 +116,6 @@ async def export_settings():
     """Export settings as JSON"""
     settings = load_settings()
     return {
-        "settings": settings.dict(),
+        "settings": settings.model_dump(),
         "file_path": str(SETTINGS_FILE)
     }
