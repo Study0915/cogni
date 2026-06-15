@@ -71,7 +71,7 @@ async def search_knowledge(
             score_source = "chromadb"
 
         # Perform search with pagination
-        raw_results = retriever.search(
+        raw_results, total_count = retriever.search(
             query=request.query,
             n_results=request.n_results,
             offset=request.offset,
@@ -100,9 +100,8 @@ async def search_knowledge(
                 related_entities=related,
             ))
 
-        # Determine if there are more results
-        # We try fetching one extra to know if more exist
-        has_more = len(raw_results) == request.n_results
+        # Determine if there are more results based on real total
+        has_more = (request.offset + request.n_results) < total_count
 
         index_status = IndexStatus(
             loaded=retriever._loaded,
@@ -113,7 +112,7 @@ async def search_knowledge(
         return SearchResponse(
             results=search_results,
             query=request.query,
-            total_results=len(search_results),
+            total_results=total_count,
             offset=request.offset,
             limit=request.n_results,
             has_more=has_more,

@@ -10,7 +10,7 @@ import json
 
 from ..llm.client import LLMClient, MockLLMClient
 from ..llm.prompts import create_rag_messages, create_simple_messages
-from ..rag.unified_retriever import UnifiedRetriever
+from ..rag.unified_retriever import UnifiedRetriever, normalize_score
 from .settings import load_settings
 
 router = APIRouter()
@@ -72,35 +72,61 @@ class ChatResponse(BaseModel):
     sources: Optional[List[Dict]] = None
 
 
+def _normalize_sources(raw_results: List[Dict]) -> List[Dict]:
+    """Normalize scores in raw retrieval results to match search contract"""
+    from ..rag.simple_vectorstore import SimpleVectorStore
+
+    ret = get_retriever()
+    if isinstance(ret.vector_store, SimpleVectorStore):
+        score_source = "simple_vector"
+    else:
+        score_source = "chromadb"
+
+    normalized = []
+    for result in raw_results:
+        raw_score = result.get("score", 0.0)
+        norm = normalize_score(raw_score, score_source)
+        normalized.append({
+            "id": result.get("id", ""),
+            "text": result.get("text", ""),
+            "metadata": result.get("metadata", {}),
+            "score": norm["score"],
+            "score_source": norm["source"],
+            "confidence": norm["confidence"],
+        })
+    return normalized
+
+
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     """Send a chat message with optional RAG"""
     try:
         client = get_llm_client()
         ret = get_retriever()
-        
+        ret.ensure_loaded()
+
         # Convert chat history
         history = None
         if request.chat_history:
             history = [{"role": msg.role, "content": msg.content} for msg in request.chat_history]
-        
+
         # Get relevant documents if using RAG
         sources = None
         if request.use_rag:
-            results = ret.search(request.message, n_results=request.n_results)
-            sources = results
-            messages = create_rag_messages(request.message, results, history)
+            raw_results, _ = ret.search(request.message, n_results=request.n_results)
+            sources = _normalize_sources(raw_results)
+            messages = create_rag_messages(request.message, sources, history)
         else:
             messages = create_simple_messages(request.message, history)
-        
+
         # Get response from LLM
         response = client.chat(messages)
-        
+
         return ChatResponse(
             response=response,
             sources=sources
         )
-        
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -111,18 +137,19 @@ async def chat_stream(request: ChatRequest):
     try:
         client = get_llm_client()
         ret = get_retriever()
-        
+        ret.ensure_loaded()
+
         # Convert chat history
         history = None
         if request.chat_history:
             history = [{"role": msg.role, "content": msg.content} for msg in request.chat_history]
-        
+
         # Get relevant documents if using RAG
         sources = []
         if request.use_rag:
-            results = ret.search(request.message, n_results=request.n_results)
-            sources = results
-            messages = create_rag_messages(request.message, results, history)
+            raw_results, _ = ret.search(request.message, n_results=request.n_results)
+            sources = _normalize_sources(raw_results)
+            messages = create_rag_messages(request.message, sources, history)
         else:
             messages = create_simple_messages(request.message, history)
         

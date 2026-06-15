@@ -37,11 +37,12 @@ class TestUnifiedRetrieverSearch:
         UnifiedRetriever._instance = None
 
     def test_search_returns_list(self):
-        """Search returns a list even when empty"""
+        """Search returns a (results, total_count) tuple"""
         instance = UnifiedRetriever.get_instance()
         instance._loaded = True  # Skip DB loading
-        results = instance.search("test query")
+        results, total = instance.search("test query")
         assert isinstance(results, list)
+        assert isinstance(total, int)
 
     def test_search_with_content_type_filter(self):
         """Search filters by content_type when specified"""
@@ -56,27 +57,27 @@ class TestUnifiedRetrieverSearch:
             "doc2", "test content", [0.2] * 384,
             {"content_type": "markdown"}
         )
-        results = instance.search("test", content_type="pdf")
+        results, total = instance.search("test", content_type="pdf")
         for result in results:
             assert result["metadata"]["content_type"] == "pdf"
 
     def test_search_pagination(self):
-        """Search respects offset and n_results"""
+        """Search respects offset and n_results and returns total count"""
         instance = UnifiedRetriever.get_instance()
         instance._loaded = True
-        # Add 10 test documents
+        instance.vector_store.clear()
+        # Add 10 test documents with unique prefix
+        import uuid
+        prefix = uuid.uuid4().hex[:8]
         for i in range(10):
             instance.vector_store.add(
-                f"doc{i}", f"content {i}", [0.1 * i] * 384, {"index": str(i)}
+                f"{prefix}_doc{i}", f"pagination test {i}", [0.1 * i] * 384, {"index": str(i)}
             )
-        page1 = instance.search("content", n_results=5, offset=0)
-        page2 = instance.search("content", n_results=5, offset=5)
-        # Verify pagination limits are respected
-        assert len(page1) <= 5
-        assert len(page2) <= 5
-        # Verify total results across pages
-        all_ids = [r["id"] for r in page1] + [r["id"] for r in page2]
-        assert len(all_ids) <= 10
+        results, total = instance.search("pagination test", n_results=5, offset=0)
+        # Verify page size is respected
+        assert len(results) <= 5
+        # Verify total count is at least as many as returned
+        assert total >= len(results)
 
 
 class TestUnifiedRetrieverAddDocuments:

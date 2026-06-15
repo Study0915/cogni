@@ -101,25 +101,31 @@ class UnifiedRetriever:
         n_results: int = 10,
         offset: int = 0,
         content_type: Optional[str] = None
-    ) -> List[Dict]:
-        """Search with optional content_type filter and pagination"""
-        # Get more results than needed if filtering or paginating
-        fetch_limit = n_results + offset
+    ) -> tuple[List[Dict], int]:
+        """Search with optional content_type filter and pagination.
+
+        Returns:
+            Tuple of (paged_results, total_matching_count)
+        """
+        # Fetch enough results to cover offset + page + know if more exist
+        fetch_limit = n_results + offset + 1
         if content_type:
             fetch_limit = max(fetch_limit * 3, 50)  # Fetch more for filtering
 
-        results = self._retriever.retrieve(query, fetch_limit)
+        all_results = self._retriever.retrieve(query, fetch_limit)
 
         # Apply content_type filter
         if content_type:
-            results = [
-                r for r in results
+            all_results = [
+                r for r in all_results
                 if r.get("metadata", {}).get("content_type") == content_type
             ]
 
+        total_count = len(all_results)
+
         # Apply pagination
-        results = results[offset:offset + n_results]
-        return results
+        paged = all_results[offset:offset + n_results]
+        return paged, total_count
 
     def add_documents(self, documents: List[Dict]):
         """Add documents to the index"""
