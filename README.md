@@ -108,6 +108,20 @@ dev.bat
 build.bat
 ```
 
+### Development Verification
+
+```bash
+# Backend tests
+cd python-sidecar
+python -m pytest -q
+
+# Frontend tests
+npm test -- --run
+
+# Smoke test checklist
+# See docs/ops/windows-smoke-checklist.md
+```
+
 ### Manual Commands
 ```bash
 # Start Vite dev server only
