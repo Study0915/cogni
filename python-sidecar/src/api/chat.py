@@ -2,11 +2,14 @@
 Chat API endpoints with RAG support
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import List, Dict, Optional
+from sqlalchemy.orm import Session
 import json
+
+from ..db.database import get_db
 
 from ..llm.client import LLMClient, MockLLMClient
 from ..llm.prompts import create_rag_messages, create_simple_messages
@@ -98,12 +101,12 @@ def _normalize_sources(raw_results: List[Dict]) -> List[Dict]:
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, db: Session = Depends(get_db)):
     """Send a chat message with optional RAG"""
     try:
         client = get_llm_client()
         ret = get_retriever()
-        ret.ensure_loaded()
+        ret.ensure_loaded(db_session=db)
 
         # Convert chat history
         history = None
@@ -132,12 +135,12 @@ async def chat(request: ChatRequest):
 
 
 @router.post("/chat/stream")
-async def chat_stream(request: ChatRequest):
+async def chat_stream(request: ChatRequest, db: Session = Depends(get_db)):
     """Stream a chat response"""
     try:
         client = get_llm_client()
         ret = get_retriever()
-        ret.ensure_loaded()
+        ret.ensure_loaded(db_session=db)
 
         # Convert chat history
         history = None

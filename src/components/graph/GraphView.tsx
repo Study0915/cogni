@@ -445,8 +445,8 @@ export function GraphView() {
         {/* Cytoscape Container */}
         <div ref={containerRef} className="w-full h-full" />
 
-        {/* Empty state */}
-        {!loading && graphData && graphData.nodes.length === 0 && (
+        {/* Empty state - only show when not in error state */}
+        {!loading && !loadError && graphData && graphData.nodes.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center z-10">
             <div className="text-center">
               <svg

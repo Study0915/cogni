@@ -131,6 +131,10 @@ class UnifiedRetriever:
         """Add documents to the index"""
         self._retriever.add_documents(documents)
 
+    def delete_document(self, doc_id: str):
+        """Delete a document from the index"""
+        self._retriever.delete_document(doc_id)
+
     def get_count(self) -> int:
         """Get number of indexed documents"""
         return self._retriever.get_count()

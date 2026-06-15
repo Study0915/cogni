@@ -117,18 +117,20 @@ class LocalEmbedder(Embedder):
         """Lazy-load the sentence-transformers model on first use"""
         if self._model_loaded:
             return
-        self._model_loaded = True
         try:
             from sentence_transformers import SentenceTransformer
             self.model = SentenceTransformer(self.model_name)
             self.dimension = self.model.get_sentence_embedding_dimension()
             print(f"Loaded local embedding model: {self.model_name} (dimension: {self.dimension})")
+            self._model_loaded = True
         except ImportError:
             print("sentence-transformers not installed. Using mock embedder.")
             self.model = None
+            self._model_loaded = True
         except Exception as e:
             print(f"Error loading local embedding model: {e}")
             self.model = None
+            # Don't set _model_loaded so it retries on next call
 
     def embed(self, text: str) -> List[float]:
         """
