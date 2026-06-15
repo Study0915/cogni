@@ -34,39 +34,34 @@ class GraphData(BaseModel):
 
 @router.get("/graph", response_model=GraphData)
 async def get_graph(db: Session = Depends(get_db)):
-    """Get knowledge graph data"""
-    try:
-        # Get all entities
-        entities = db.query(Entity).all()
-        
-        # Get all relations
-        relations = db.query(Relation).all()
-        
-        # Format nodes
-        nodes = []
-        for entity in entities:
-            nodes.append({
-                "id": entity.id,
-                "label": entity.name,
-                "type": entity.entity_type.lower(),
-                "size": entity.mention_count
-            })
-        
-        # Format edges
-        edges = []
-        for relation in relations:
-            edges.append({
-                "source": relation.source_entity_id,
-                "target": relation.target_entity_id,
-                "label": relation.relation_type,
-                "weight": relation.weight
-            })
-        
-        return GraphData(nodes=nodes, edges=edges)
-        
-    except Exception:
-        # Return mock data if database is empty
-        return get_mock_graph_data()
+    """Get knowledge graph data from real database only"""
+    # Get all entities
+    entities = db.query(Entity).all()
+
+    # Get all relations
+    relations = db.query(Relation).all()
+
+    # Format nodes
+    nodes = []
+    for entity in entities:
+        nodes.append({
+            "id": entity.id,
+            "label": entity.name,
+            "type": entity.entity_type.lower(),
+            "size": entity.mention_count,
+        })
+
+    # Format edges
+    edges = []
+    for relation in relations:
+        edges.append({
+            "source": relation.source_entity_id,
+            "target": relation.target_entity_id,
+            "label": relation.relation_type,
+            "weight": relation.weight,
+        })
+
+    return GraphData(nodes=nodes, edges=edges)
 
 
 @router.post("/graph/entities")
@@ -149,29 +144,3 @@ async def get_graph_stats(db: Session = Depends(get_db)):
         }
 
 
-def get_mock_graph_data() -> GraphData:
-    """Return mock graph data for demo"""
-    return GraphData(
-        nodes=[
-            {"id": "doc1", "label": "Machine Learning Notes", "type": "document"},
-            {"id": "doc2", "label": "Neural Networks Paper", "type": "document"},
-            {"id": "doc3", "label": "Python Tutorial", "type": "document"},
-            {"id": "concept1", "label": "Deep Learning", "type": "concept"},
-            {"id": "concept2", "label": "Neural Networks", "type": "concept"},
-            {"id": "concept3", "label": "Python", "type": "concept"},
-            {"id": "concept4", "label": "TensorFlow", "type": "concept"},
-            {"id": "entity1", "label": "Yann LeCun", "type": "entity"},
-            {"id": "entity2", "label": "Andrew Ng", "type": "entity"},
-        ],
-        edges=[
-            {"source": "doc1", "target": "concept1", "label": "discusses"},
-            {"source": "doc1", "target": "concept2", "label": "covers"},
-            {"source": "doc2", "target": "concept2", "label": "about"},
-            {"source": "doc2", "target": "entity1", "label": "authored by"},
-            {"source": "doc3", "target": "concept3", "label": "teaches"},
-            {"source": "concept1", "target": "concept2", "label": "includes"},
-            {"source": "concept2", "target": "concept4", "label": "uses"},
-            {"source": "entity1", "target": "concept2", "label": "pioneered"},
-            {"source": "entity2", "target": "concept1", "label": "teaches"},
-        ]
-    )

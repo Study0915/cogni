@@ -45,40 +45,23 @@ export function GraphView() {
     loadGraphData();
   }, []);
 
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const loadGraphData = async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const data = await get<GraphData>(API_ENDPOINTS.graph);
       setGraphData(data);
     } catch (error) {
       console.error("Failed to load graph data:", error);
-      setGraphData(getMockGraphData());
+      setLoadError("Failed to load graph data. Is the sidecar running?");
+      setGraphData({ nodes: [], edges: [] });
+    } finally {
+      setLoading(false);
     }
   };
-
-  const getMockGraphData = (): GraphData => ({
-    nodes: [
-      { id: "doc1", label: "Machine Learning Notes", type: "document" },
-      { id: "doc2", label: "Neural Networks Paper", type: "document" },
-      { id: "doc3", label: "Python Tutorial", type: "document" },
-      { id: "concept1", label: "Deep Learning", type: "concept" },
-      { id: "concept2", label: "Neural Networks", type: "concept" },
-      { id: "concept3", label: "Python", type: "concept" },
-      { id: "concept4", label: "TensorFlow", type: "concept" },
-      { id: "entity1", label: "Yann LeCun", type: "entity" },
-      { id: "entity2", label: "Andrew Ng", type: "entity" },
-    ],
-    edges: [
-      { source: "doc1", target: "concept1", label: "discusses" },
-      { source: "doc1", target: "concept2", label: "covers" },
-      { source: "doc2", target: "concept2", label: "about" },
-      { source: "doc2", target: "entity1", label: "authored by" },
-      { source: "doc3", target: "concept3", label: "teaches" },
-      { source: "concept1", target: "concept2", label: "includes" },
-      { source: "concept2", target: "concept4", label: "uses" },
-      { source: "entity1", target: "concept2", label: "pioneered" },
-      { source: "entity2", target: "concept1", label: "teaches" },
-    ],
-  });
 
   useEffect(() => {
     if (!containerRef.current || !graphData) return;
@@ -325,7 +308,11 @@ export function GraphView() {
             Knowledge Graph
           </h2>
           <p style={{ color: "var(--cogni-text-secondary)" }}>
-            {graphData?.nodes.length || 0} nodes, {graphData?.edges.length || 0} connections
+            {loading
+              ? "Loading..."
+              : loadError
+                ? loadError
+                : `${graphData?.nodes.length || 0} nodes, ${graphData?.edges.length || 0} connections`}
           </p>
         </div>
 
@@ -457,6 +444,45 @@ export function GraphView() {
 
         {/* Cytoscape Container */}
         <div ref={containerRef} className="w-full h-full" />
+
+        {/* Empty state */}
+        {!loading && graphData && graphData.nodes.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center z-10">
+            <div className="text-center">
+              <svg
+                className="mx-auto mb-4"
+                width="64"
+                height="64"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--cogni-text-muted)"
+                strokeWidth="1.5"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 12h8" />
+                <path d="M12 8v8" />
+              </svg>
+              <p
+                className="text-lg mb-2"
+                style={{
+                  color: "var(--cogni-text-secondary)",
+                  fontFamily: "var(--font-display)",
+                }}
+              >
+                No graph data yet
+              </p>
+              <p
+                className="text-sm"
+                style={{
+                  color: "var(--cogni-text-muted)",
+                  fontFamily: "var(--font-mono)",
+                }}
+              >
+                Import and index knowledge items to build the graph
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Selected Node Info Panel */}
         {selectedNode && nodeInfo && (
