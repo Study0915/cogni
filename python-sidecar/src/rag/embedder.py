@@ -100,50 +100,48 @@ class Embedder:
 
 class LocalEmbedder(Embedder):
     """Local embedder using sentence-transformers (no API key required)"""
-    
+
     def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
         """
         Initialize local embedder
-        
+
         Args:
             model_name: Name of the sentence-transformers model to use
         """
         self.model_name = model_name
         self.model = None
-        self.dimension = None
-        
-        # Lazy loading - model will be loaded on first use
-        self._load_model()
-    
-    def _load_model(self):
-        """Load the sentence-transformers model"""
+        self.dimension = 384  # Default dimension for all-MiniLM-L6-v2
+        self._model_loaded = False
+
+    def _ensure_model_loaded(self):
+        """Lazy-load the sentence-transformers model on first use"""
+        if self._model_loaded:
+            return
+        self._model_loaded = True
         try:
             from sentence_transformers import SentenceTransformer
             self.model = SentenceTransformer(self.model_name)
-            # Get dimension from model
             self.dimension = self.model.get_sentence_embedding_dimension()
             print(f"Loaded local embedding model: {self.model_name} (dimension: {self.dimension})")
         except ImportError:
             print("sentence-transformers not installed. Using mock embedder.")
             self.model = None
-            self.dimension = 384  # Default dimension for all-MiniLM-L6-v2
         except Exception as e:
             print(f"Error loading local embedding model: {e}")
             self.model = None
-            self.dimension = 384
-    
+
     def embed(self, text: str) -> List[float]:
         """
         Generate embedding for a single text
-        
+
         Args:
             text: Text to embed
-            
+
         Returns:
             List of floats representing the embedding
         """
+        self._ensure_model_loaded()
         if not self.model:
-            # Fallback to mock embedder if model not loaded
             return self._mock_embed(text)
         
         # Clean text
@@ -156,15 +154,15 @@ class LocalEmbedder(Embedder):
     def embed_batch(self, texts: List[str]) -> List[List[float]]:
         """
         Generate embeddings for multiple texts
-        
+
         Args:
             texts: List of texts to embed
-            
+
         Returns:
             List of embeddings
         """
+        self._ensure_model_loaded()
         if not self.model:
-            # Fallback to mock embedder if model not loaded
             return [self._mock_embed(text) for text in texts]
         
         # Clean texts

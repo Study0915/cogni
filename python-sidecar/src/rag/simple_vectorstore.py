@@ -3,29 +3,29 @@ Simple in-memory vector store using numpy (fallback when ChromaDB is not availab
 """
 
 from typing import List, Dict, Optional
+from pathlib import Path
 import numpy as np
 import json
-import os
 
 
 class SimpleVectorStore:
     """Simple in-memory vector store using numpy"""
-    
+
     def __init__(self, persist_dir: Optional[str] = None):
         """
         Initialize simple vector store
-        
+
         Args:
             persist_dir: Directory to persist data (optional)
         """
-        self.persist_dir = persist_dir
+        self.persist_dir = Path(persist_dir) if persist_dir else None
         self.vectors: List[List[float]] = []
         self.documents: List[str] = []
         self.ids: List[str] = []
         self.metadatas: List[Dict] = []
-        
+
         # Load from disk if exists
-        if persist_dir:
+        if self.persist_dir:
             self._load()
     
     def add(self, id: str, text: str, embedding: List[float], metadata: Optional[Dict] = None):
@@ -157,30 +157,30 @@ class SimpleVectorStore:
         """Save to disk"""
         if not self.persist_dir:
             return
-        
-        os.makedirs(self.persist_dir, exist_ok=True)
-        
+
+        self.persist_dir.mkdir(parents=True, exist_ok=True)
+
         data = {
             'ids': self.ids,
             'documents': self.documents,
             'vectors': self.vectors,
             'metadatas': self.metadatas
         }
-        
-        filepath = os.path.join(self.persist_dir, 'vectorstore.json')
-        with open(filepath, 'w', encoding='utf-8') as f:
+
+        filepath = self.persist_dir / 'vectorstore.json'
+        with filepath.open('w', encoding='utf-8') as f:
             json.dump(data, f)
-    
+
     def _load(self):
         """Load from disk"""
         if not self.persist_dir:
             return
-        
-        filepath = os.path.join(self.persist_dir, 'vectorstore.json')
-        if os.path.exists(filepath):
-            with open(filepath, 'r', encoding='utf-8') as f:
+
+        filepath = self.persist_dir / 'vectorstore.json'
+        if filepath.exists():
+            with filepath.open('r', encoding='utf-8') as f:
                 data = json.load(f)
-            
+
             self.ids = data.get('ids', [])
             self.documents = data.get('documents', [])
             self.vectors = data.get('vectors', [])
