@@ -102,7 +102,7 @@ export class LRUCache<T> {
 }
 
 // Singleton cache instances
-export const searchCache = new LRUCache<any[]>({
+export const searchCache = new LRUCache<any>({
   maxSize: 50,
   ttl: 2 * 60 * 1000, // 2 minutes for search results
 });
