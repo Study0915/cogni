@@ -15,6 +15,7 @@ import { KeyboardShortcutsHint } from "./components/ui/KeyboardShortcutsHint";
 import { ShortcutsHelpPanel } from "./components/ui/ShortcutsHelpPanel";
 import { AnimatedOutlet } from "./components/ui/AnimatedOutlet";
 import { useAppStore } from "./stores/appStore";
+import { useSidecar } from "./hooks/useSidecar";
 
 function App() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -24,6 +25,7 @@ function App() {
   const [currentViewKey, setCurrentViewKey] = useState("knowledge");
   const [refreshKey, setRefreshKey] = useState(0);
   const { toggleChat, currentView } = useAppStore();
+  const sidecar = useSidecar();
 
   // Check if first visit
   useEffect(() => {
@@ -101,6 +103,40 @@ function App() {
             color: "var(--cogni-text-primary)",
           }}
         >
+          {/* Sidecar status bar */}
+          {sidecar.status !== "online" && (
+            <div
+              className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-sm"
+              style={{
+                background:
+                  sidecar.status === "booting"
+                    ? "var(--cogni-accent)"
+                    : "var(--cogni-error, #ef4444)",
+                color: "#fff",
+              }}
+            >
+              <span
+                className="inline-block h-2 w-2 rounded-full animate-pulse"
+                style={{ background: "#fff" }}
+              />
+              <span>
+                {sidecar.status === "booting"
+                  ? "正在启动 AI sidecar..."
+                  : sidecar.status === "offline"
+                    ? "AI sidecar 离线 — 搜索和聊天功能不可用"
+                    : `Sidecar 错误: ${sidecar.message}`}
+              </span>
+              {sidecar.status !== "booting" && (
+                <button
+                  onClick={sidecar.checkHealth}
+                  className="ml-2 underline hover:opacity-80"
+                >
+                  重试
+                </button>
+              )}
+            </div>
+          )}
+
           <Sidebar />
           <AnimatedOutlet transitionKey={currentViewKey} className="flex-1 overflow-auto">
             {currentView === "knowledge" && <KnowledgeView refreshKey={refreshKey} />}
