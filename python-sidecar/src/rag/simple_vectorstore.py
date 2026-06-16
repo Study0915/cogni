@@ -105,13 +105,20 @@ class SimpleVectorStore:
     
     def _cosine_similarity(self, query: np.ndarray, documents: np.ndarray) -> np.ndarray:
         """Compute cosine similarity between query and documents"""
-        # Normalize vectors
-        query_norm = query / np.linalg.norm(query)
-        doc_norms = documents / np.linalg.norm(documents, axis=1, keepdims=True)
-        
+        # Normalize query vector
+        query_norm_val = np.linalg.norm(query)
+        if query_norm_val == 0:
+            return np.zeros(documents.shape[0])
+        query_norm = query / query_norm_val
+
+        # Normalize document vectors (guard against zero vectors)
+        doc_norm_vals = np.linalg.norm(documents, axis=1, keepdims=True)
+        doc_norm_vals[doc_norm_vals == 0] = 1  # avoid division by zero
+        doc_norms = documents / doc_norm_vals
+
         # Compute similarity
         similarities = np.dot(doc_norms, query_norm)
-        
+
         return similarities
     
     def delete(self, id: str):

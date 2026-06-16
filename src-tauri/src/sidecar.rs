@@ -100,10 +100,18 @@ pub async fn get_sidecar_status(
 
 /// Tauri command: greet (kept for backward compatibility)
 #[tauri::command]
-pub async fn call_sidecar_greet(name: String) -> Result<serde_json::Value, String> {
+pub async fn call_sidecar_greet(
+    name: String,
+    state: tauri::State<'_, Mutex<SidecarState>>,
+) -> Result<serde_json::Value, String> {
+    let base_url = {
+        let s = state.lock().map_err(|e| format!("Lock error: {}", e))?;
+        s.base_url.clone()
+    };
+
     let client = reqwest::Client::new();
     let resp = client
-        .post("http://127.0.0.1:8000/api/greet")
+        .post(format!("{}/api/greet", base_url))
         .query(&[("name", &name)])
         .send()
         .await

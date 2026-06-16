@@ -40,7 +40,6 @@ def test_parser_factory():
     
     print("\n" + "=" * 50)
     print("Parser factory tests passed!")
-    return True
 
 
 def test_markdown_parser():
@@ -78,7 +77,9 @@ More content here.
     print(f"Metadata: {result.metadata}")
     
     print("\nMarkdown parser tests passed!")
-    return True
+    assert result.title is not None
+    assert result.text
+    assert len(result.chunks) > 0
 
 
 def test_code_parser():
@@ -126,7 +127,9 @@ if __name__ == "__main__":
     print(f"Metadata: {result.metadata}")
     
     print("\nCode parser tests passed!")
-    return True
+    assert result.title is not None
+    assert result.text
+    assert len(result.chunks) > 0
 
 
 def main():

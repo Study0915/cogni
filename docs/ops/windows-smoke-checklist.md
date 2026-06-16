@@ -57,11 +57,20 @@ npm test -- --run
 2. 提问与已导入内容相关的问题
 3. 确认回复附带 sources 列表
 
-## 8. 图谱验证
+## 8. 图谱与实体验证
 
 1. 切换到"图谱"视图
-2. 如果有已索引数据，确认显示真实节点
-3. 如果无数据，确认显示"暂无图谱数据"空态（而非 demo 图）
+2. 如果有已索引数据且配置了 LLM API key：
+   - 确认显示从真实数据库抽取的节点和关系
+   - 节点应包含实体名称和类型
+   - 边应显示关系类型
+3. 如果无数据或未配置 LLM：
+   - 确认显示"暂无图谱数据"空态（而非 demo 图）
+4. 数据库验证（可选）：
+   ```bash
+   cd python-sidecar
+   python -c "from src.db.database import SessionLocal; from src.db.models import Entity, Relation, ItemEntityMention; db = SessionLocal(); print(f'Entities: {db.query(Entity).count()}, Relations: {db.query(Relation).count()}, Mentions: {db.query(ItemEntityMention).count()}')"
+   ```
 
 ## 9. Sidecar 状态验证
 

@@ -30,3 +30,8 @@ dev = [
     "isort>=5.12.0",
     "mypy>=1.8.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Root-level test_*.py are standalone integration scripts (require running sidecar).
+# Run them manually: python test_sidecar.py, python test_chat.py, etc.

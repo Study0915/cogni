@@ -11,7 +11,7 @@ import os
 
 from sqlalchemy.orm import Session
 from ..db.database import SessionLocal, get_db
-from ..db.models import KnowledgeItem, Chunk, ContentType, Entity, Relation, _utcnow
+from ..db.models import KnowledgeItem, Chunk, ContentType, Entity, Relation, ItemEntityMention, _utcnow
 from ..kg.extractor import EntityExtractor
 from .chat import get_retriever
 
@@ -149,6 +149,14 @@ def extract_entities_background(item_id: str, text: str):
                 db_session.add(entity)
                 db_session.flush()  # Get the ID
                 entity_map[entity_data['name']] = entity.id
+
+            # Record item-entity association
+            mention = ItemEntityMention(
+                item_id=item_id,
+                entity_id=entity_map[entity_data['name']],
+                mention_text=entity_data['name'],
+            )
+            db_session.add(mention)
         
         # Save relations to database
         for relation_data in relations:
@@ -168,7 +176,8 @@ def extract_entities_background(item_id: str, text: str):
                         source_entity_id=source_id,
                         target_entity_id=target_id,
                         relation_type=relation_data['relation_type'],
-                        weight=relation_data.get('weight', 1.0)
+                        weight=relation_data.get('weight', 1.0),
+                        source_item_id=item_id,
                     )
                     db_session.add(relation)
         

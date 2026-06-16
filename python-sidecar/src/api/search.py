@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from typing import List, Dict, Optional
 from sqlalchemy.orm import Session
 from ..db.database import get_db
-from ..db.models import KnowledgeItem, Chunk
+from ..db.models import KnowledgeItem, Chunk, ItemEntityMention
 from ..rag.unified_retriever import UnifiedRetriever, normalize_score
 
 router = APIRouter()
@@ -170,19 +170,41 @@ def _fallback_text_search(request: SearchRequest, db: Session) -> SearchResponse
     try:
         query = f"%{request.query}%"
 
-        # Search in chunks
-        chunks = db.query(Chunk).filter(
-            Chunk.content.ilike(query)
-        ).limit(request.n_results + request.offset).all()
+        # Count total matching chunks (real total, not page size)
+        total_chunk_count = db.query(Chunk).filter(Chunk.content.ilike(query)).count()
 
-        # Apply offset
-        chunks = chunks[request.offset:]
+        # Fetch page of chunks using offset/limit
+        chunks = (
+            db.query(Chunk)
+            .filter(Chunk.content.ilike(query))
+            .offset(request.offset)
+            .limit(request.n_results)
+            .all()
+        )
+
+        # Batch-fetch related items to avoid N+1
+        item_ids = {c.item_id for c in chunks}
+        items_map = {}
+        if item_ids:
+            items = db.query(KnowledgeItem).filter(KnowledgeItem.id.in_(item_ids)).all()
+            items_map = {i.id: i for i in items}
 
         results = []
-        for chunk in chunks[:request.n_results]:
-            item = db.query(KnowledgeItem).filter(KnowledgeItem.id == chunk.item_id).first()
+        for chunk in chunks:
+            item = items_map.get(chunk.item_id)
             raw_score = _compute_text_match_score(request.query, chunk.content)
             normalized = normalize_score(raw_score, "text_fallback")
+
+            # Get related entities via shared knowledge graph
+            related = []
+            try:
+                retriever = UnifiedRetriever.get_instance()
+                related = retriever.get_related_entities(
+                    chunk.item_id, limit=3, db_session=db
+                )
+            except Exception:
+                pass
+
             results.append(SearchResult(
                 id=chunk.embedding_id or f"{chunk.item_id}:{chunk.chunk_index}",
                 text=chunk.content[:500],
@@ -195,13 +217,17 @@ def _fallback_text_search(request: SearchRequest, db: Session) -> SearchResponse
                 score=normalized["score"],
                 score_source=normalized["source"],
                 confidence=normalized["confidence"],
+                related_entities=related,
             ))
 
-        # Also search in item titles
+        # Also search in item titles if we need more results
+        title_item_count = 0
         if len(results) < request.n_results:
+            remaining = request.n_results - len(results)
             items = db.query(KnowledgeItem).filter(
                 KnowledgeItem.title.ilike(query)
-            ).limit(request.n_results - len(results)).all()
+            ).limit(remaining).all()
+            title_item_count = len(items)
 
             for item in items:
                 raw_score = _compute_text_match_score(request.query, item.title)
@@ -225,12 +251,14 @@ def _fallback_text_search(request: SearchRequest, db: Session) -> SearchResponse
             backend="text_fallback",
         )
 
-        has_more = len(chunks) > request.n_results
+        # Real total = matching chunks + matching titles (approximation for fallback)
+        total_results = total_chunk_count + title_item_count
+        has_more = (request.offset + request.n_results) < total_results
 
         return SearchResponse(
             results=results[:request.n_results],
             query=request.query,
-            total_results=len(results),
+            total_results=total_results,
             offset=request.offset,
             limit=request.n_results,
             has_more=has_more,

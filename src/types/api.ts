@@ -33,12 +33,8 @@ export interface ItemResponse {
   tags?: TagResponse[];
 }
 
-export interface ItemListResponse {
-  items: ItemResponse[];
-  total: number;
-  offset?: number;
-  limit?: number;
-}
+/** Backend /api/items returns a plain array, not a wrapper object. */
+export type ItemListResponse = ItemResponse[];
 
 export interface ChunkResponse {
   id: string;
@@ -67,8 +63,9 @@ export interface IngestResponse {
   id: string;
   title: string;
   content_type: string;
-  status: "processing" | "completed" | "failed";
-  message?: string;
+  status: string;
+  created_at: string;
+  entities_extracted: boolean;
 }
 
 export interface BatchIngestResponse {
@@ -109,6 +106,15 @@ export interface SearchSource {
   text: string;
   metadata: SourceMetadata;
   score: number;
+  score_source?: string;
+  confidence?: string;
+  related_entities?: RelatedEntityRef[];
+}
+
+export interface RelatedEntityRef {
+  id: string;
+  title: string;
+  entity: string;
 }
 
 export interface SourceMetadata {
@@ -117,6 +123,22 @@ export interface SourceMetadata {
   content_type?: string;
   page?: number;
   chunk_index?: number;
+  item_id?: string;
+}
+
+/** Full response from POST /api/search — matches backend SearchResponse model. */
+export interface SearchResponse {
+  results: SearchSource[];
+  total_results: number;
+  offset: number;
+  limit: number;
+  has_more: boolean;
+  search_mode: string;
+  index_status: {
+    loaded: boolean;
+    total_chunks: number;
+    loaded_chunks: number;
+  };
 }
 
 // ─── Graph ──────────────────────────────────────────────────────────

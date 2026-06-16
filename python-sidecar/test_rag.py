@@ -37,7 +37,8 @@ def test_embedder():
     print(f"\nBatch embeddings: {len(embeddings)} embeddings")
     
     print("\nEmbedder tests passed!")
-    return True
+    assert len(embedding) == 1536
+    assert len(embeddings) == 3
 
 
 def test_vector_store():
@@ -83,7 +84,6 @@ def test_vector_store():
         print(f"After deleting doc3, count: {store.count()}")
     
     print("\nVector store tests passed!")
-    return True
 
 
 def test_retriever():
@@ -122,7 +122,6 @@ def test_retriever():
         print(f"\nFiltered results (min_score=0.5): {len(results_filtered)} documents")
     
     print("\nRetriever tests passed!")
-    return True
 
 
 def main():

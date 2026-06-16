@@ -14,7 +14,15 @@ struct FileIngestResponse {
 }
 
 #[tauri::command]
-async fn ingest_file(file_path: String) -> Result<FileIngestResponse, String> {
+async fn ingest_file(
+    file_path: String,
+    state: tauri::State<'_, Mutex<SidecarState>>,
+) -> Result<FileIngestResponse, String> {
+    let base_url = {
+        let s = state.lock().map_err(|e| format!("Lock error: {}", e))?;
+        s.base_url.clone()
+    };
+
     let content = fs::read(&file_path).map_err(|e| format!("Failed to read file: {}", e))?;
 
     let filename = std::path::Path::new(&file_path)
@@ -30,7 +38,7 @@ async fn ingest_file(file_path: String) -> Result<FileIngestResponse, String> {
     );
 
     let resp = client
-        .post("http://127.0.0.1:8000/api/ingest/file")
+        .post(format!("{}/api/ingest/file", base_url))
         .multipart(form)
         .send()
         .await
@@ -45,10 +53,17 @@ async fn ingest_file(file_path: String) -> Result<FileIngestResponse, String> {
 }
 
 #[tauri::command]
-async fn get_knowledge_items() -> Result<Vec<serde_json::Value>, String> {
+async fn get_knowledge_items(
+    state: tauri::State<'_, Mutex<SidecarState>>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let base_url = {
+        let s = state.lock().map_err(|e| format!("Lock error: {}", e))?;
+        s.base_url.clone()
+    };
+
     let client = reqwest::Client::new();
     let resp = client
-        .get("http://127.0.0.1:8000/api/items")
+        .get(format!("{}/api/items", base_url))
         .send()
         .await
         .map_err(|e| format!("Failed to connect to sidecar: {}", e))?;
@@ -65,15 +80,20 @@ async fn get_knowledge_items() -> Result<Vec<serde_json::Value>, String> {
 async fn search_knowledge(
     query: String,
     n_results: Option<usize>,
-) -> Result<Vec<serde_json::Value>, String> {
+    state: tauri::State<'_, Mutex<SidecarState>>,
+) -> Result<serde_json::Value, String> {
+    let base_url = {
+        let s = state.lock().map_err(|e| format!("Lock error: {}", e))?;
+        s.base_url.clone()
+    };
+
     let client = reqwest::Client::new();
     let n = n_results.unwrap_or(5);
 
     let resp = client
-        .post("http://127.0.0.1:8000/api/chat")
+        .post(format!("{}/api/search", base_url))
         .json(&serde_json::json!({
-            "message": query,
-            "use_rag": true,
+            "query": query,
             "n_results": n
         }))
         .send()
@@ -85,13 +105,7 @@ async fn search_knowledge(
         .await
         .map_err(|e| format!("Failed to parse response: {}", e))?;
 
-    let sources = result
-        .get("sources")
-        .and_then(|s| s.as_array())
-        .cloned()
-        .unwrap_or_default();
-
-    Ok(sources)
+    Ok(result)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

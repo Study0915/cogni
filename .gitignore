@@ -61,3 +61,9 @@ pnpm-debug.log*
 
 # Vite
 .vite/
+
+# Local data (DO NOT commit user data)
+python-sidecar/cogni.db
+python-sidecar/chroma_db/
+python-sidecar/.pytest_cache/
+.pytest_cache/

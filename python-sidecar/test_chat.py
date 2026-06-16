@@ -17,50 +17,38 @@ BASE_URL = "http://127.0.0.1:8000"
 def test_chat_health():
     """Test chat health endpoint"""
     print("Testing chat health endpoint...")
-    try:
-        resp = requests.get(f"{BASE_URL}/api/chat/health")
-        print(f"Status: {resp.status_code}")
-        print(f"Response: {resp.json()}")
-        return resp.status_code == 200
-    except Exception as e:
-        print(f"Error: {e}")
-        return False
+    resp = requests.get(f"{BASE_URL}/api/chat/health")
+    print(f"Status: {resp.status_code}")
+    print(f"Response: {resp.json()}")
+    assert resp.status_code == 200
 
 
 def test_chat():
     """Test chat endpoint"""
     print("\nTesting chat endpoint...")
-    try:
-        data = {
-            "message": "What is machine learning?",
-            "use_rag": False,
-            "n_results": 3
-        }
-        resp = requests.post(f"{BASE_URL}/api/chat", json=data)
-        print(f"Status: {resp.status_code}")
-        print(f"Response: {resp.json()}")
-        return resp.status_code == 200
-    except Exception as e:
-        print(f"Error: {e}")
-        return False
+    data = {
+        "message": "What is machine learning?",
+        "use_rag": False,
+        "n_results": 3
+    }
+    resp = requests.post(f"{BASE_URL}/api/chat", json=data)
+    print(f"Status: {resp.status_code}")
+    print(f"Response: {resp.json()}")
+    assert resp.status_code == 200
 
 
 def test_chat_with_rag():
     """Test chat endpoint with RAG"""
     print("\nTesting chat endpoint with RAG...")
-    try:
-        data = {
-            "message": "Tell me about machine learning",
-            "use_rag": True,
-            "n_results": 2
-        }
-        resp = requests.post(f"{BASE_URL}/api/chat", json=data)
-        print(f"Status: {resp.status_code}")
-        print(f"Response: {resp.json()}")
-        return resp.status_code == 200
-    except Exception as e:
-        print(f"Error: {e}")
-        return False
+    data = {
+        "message": "Tell me about machine learning",
+        "use_rag": True,
+        "n_results": 2
+    }
+    resp = requests.post(f"{BASE_URL}/api/chat", json=data)
+    print(f"Status: {resp.status_code}")
+    print(f"Response: {resp.json()}")
+    assert resp.status_code == 200
 
 
 def main():

@@ -137,30 +137,43 @@ class UnifiedRetriever:
         return self._retriever.get_count()
 
     def get_related_entities(self, item_id: str, limit: int = 3, db_session=None) -> List[Dict]:
-        """Get entities related to an item via shared knowledge graph entities"""
+        """Get related items via shared knowledge graph entities (ItemEntityMention)."""
         if db_session is None:
             return []
 
         try:
-            from ..db.models import KnowledgeItem, Chunk
+            from ..db.models import ItemEntityMention, KnowledgeItem
 
-            # Get the item
-            item = db_session.query(KnowledgeItem).filter(KnowledgeItem.id == item_id).first()
-            if not item:
+            # Find entity IDs mentioned in this item
+            mentions = db_session.query(ItemEntityMention).filter(
+                ItemEntityMention.item_id == item_id
+            ).all()
+            if not mentions:
                 return []
 
-            # Find other items that share content_type
-            related_items = db_session.query(KnowledgeItem).filter(
-                KnowledgeItem.id != item_id,
-                KnowledgeItem.content_type == item.content_type
-            ).limit(limit * 2).all()
+            entity_ids = [m.entity_id for m in mentions]
 
+            # Find other items that share these entities
+            related_mentions = (
+                db_session.query(ItemEntityMention)
+                .filter(ItemEntityMention.entity_id.in_(entity_ids))
+                .filter(ItemEntityMention.item_id != item_id)
+                .limit(limit * 3)
+                .all()
+            )
+
+            # Deduplicate by item_id, pick first entity name as label
+            seen = set()
             results = []
-            for related in related_items:
+            for rm in related_mentions:
+                if rm.item_id in seen:
+                    continue
+                seen.add(rm.item_id)
+                item = db_session.query(KnowledgeItem).filter(KnowledgeItem.id == rm.item_id).first()
                 results.append({
-                    "id": related.id,
-                    "title": related.title,
-                    "entity": related.content_type.value if related.content_type else "unknown",
+                    "id": rm.item_id,
+                    "title": item.title if item else "Unknown",
+                    "entity": rm.mention_text or "",
                 })
                 if len(results) >= limit:
                     break
