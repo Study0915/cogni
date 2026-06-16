@@ -2,7 +2,7 @@
 Knowledge Insights API endpoints
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict
 from sqlalchemy.orm import Session
@@ -46,7 +46,8 @@ async def get_insights_summary(db: Session = Depends(get_db)):
             content_types[ct] = content_types.get(ct, 0) + 1
         
         # Get recent activity (last 7 days)
-        week_ago = datetime.utcnow() - timedelta(days=7)
+        from datetime import timezone
+        week_ago = datetime.now(timezone.utc) - timedelta(days=7)
         recent_items = db.query(KnowledgeItem)\
             .filter(KnowledgeItem.created_at >= week_ago)\
             .order_by(KnowledgeItem.created_at.desc())\
@@ -89,9 +90,11 @@ async def get_insights_summary(db: Session = Depends(get_db)):
             top_entities=top_entities_list
         )
         
-    except Exception:
-        # Return mock data if database is empty
-        return get_mock_insights()
+    except Exception as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Failed to generate insights summary: {str(e)}"
+        )
 
 
 @router.get("/insights/gaps", response_model=List[KnowledgeGap])
@@ -147,13 +150,10 @@ async def get_knowledge_gaps(db: Session = Depends(get_db)):
         return gaps
         
     except Exception as e:
-        return [
-            KnowledgeGap(
-                topic="Getting Started",
-                description="Add more knowledge items to see insights",
-                suggested_action="Drop some files into the knowledge base"
-            )
-        ]
+        raise HTTPException(
+            status_code=503,
+            detail=f"Failed to analyze knowledge gaps: {str(e)}"
+        )
 
 
 @router.get("/insights/recommendations")
@@ -213,38 +213,9 @@ async def get_recommendations(db: Session = Depends(get_db)):
         return recommendations
         
     except Exception as e:
-        return [
-            {
-                "type": "error",
-                "title": "Unable to generate recommendations",
-                "description": "Add more knowledge items to see personalized suggestions.",
-                "priority": "low"
-            }
-        ]
+        raise HTTPException(
+            status_code=503,
+            detail=f"Failed to generate recommendations: {str(e)}"
+        )
 
 
-def get_mock_insights() -> InsightSummary:
-    """Return mock insights for demo"""
-    return InsightSummary(
-        total_items=42,
-        total_chunks=156,
-        total_entities=89,
-        total_relations=134,
-        content_types={
-            "pdf": 18,
-            "markdown": 15,
-            "code": 9
-        },
-        recent_activity=[
-            {"id": "1", "title": "Machine Learning Fundamentals", "type": "pdf", "created_at": "2026-05-15T10:00:00Z"},
-            {"id": "2", "title": "Neural Networks Research", "type": "pdf", "created_at": "2026-05-14T15:30:00Z"},
-            {"id": "3", "title": "Python Data Analysis", "type": "markdown", "created_at": "2026-05-12T09:00:00Z"},
-        ],
-        top_entities=[
-            {"id": "1", "name": "Machine Learning", "type": "concept", "mentions": 15},
-            {"id": "2", "name": "Neural Networks", "type": "concept", "mentions": 12},
-            {"id": "3", "name": "Python", "type": "concept", "mentions": 10},
-            {"id": "4", "name": "Deep Learning", "type": "concept", "mentions": 8},
-            {"id": "5", "name": "TensorFlow", "type": "concept", "mentions": 6},
-        ]
-    )

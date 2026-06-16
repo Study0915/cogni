@@ -4,7 +4,6 @@ Unified retriever singleton shared by search and chat APIs
 
 from typing import List, Dict, Optional
 from .retriever import Retriever
-from .embedder import MockEmbedder
 
 
 def normalize_score(score: float, source: str) -> Dict:
@@ -41,12 +40,8 @@ class UnifiedRetriever:
         cls._instance = None
 
     def __init__(self):
-        try:
-            from .embedder import LocalEmbedder
-            embedder = LocalEmbedder()
-        except Exception as e:
-            print(f"Failed to initialize LocalEmbedder: {e}, using MockEmbedder")
-            embedder = MockEmbedder(dimension=384)
+        from .embedder import LocalEmbedder
+        embedder = LocalEmbedder()
         self._retriever = Retriever(embedder=embedder)
         self._loaded = False
 
@@ -70,7 +65,8 @@ class UnifiedRetriever:
         """Load chunks from SQLite into the retriever"""
         try:
             from ..db.models import KnowledgeItem, Chunk
-            chunks = db.query(Chunk).limit(1000).all()
+            from ..core.config import settings
+            chunks = db.query(Chunk).limit(settings.MAX_CHUNKS_LOAD).all()
             if chunks:
                 # Batch-fetch all related items
                 item_ids = {c.item_id for c in chunks}

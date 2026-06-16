@@ -124,13 +124,12 @@ class LocalEmbedder(Embedder):
             print(f"Loaded local embedding model: {self.model_name} (dimension: {self.dimension})")
             self._model_loaded = True
         except ImportError:
-            print("sentence-transformers not installed. Using mock embedder.")
-            self.model = None
-            self._model_loaded = True
+            raise RuntimeError(
+                "sentence-transformers is not installed. "
+                "Install it with: pip install sentence-transformers"
+            )
         except Exception as e:
-            print(f"Error loading local embedding model: {e}")
-            self.model = None
-            # Don't set _model_loaded so it retries on next call
+            raise RuntimeError(f"Failed to load local embedding model '{self.model_name}': {e}")
 
     def embed(self, text: str) -> List[float]:
         """
@@ -143,16 +142,14 @@ class LocalEmbedder(Embedder):
             List of floats representing the embedding
         """
         self._ensure_model_loaded()
-        if not self.model:
-            return self._mock_embed(text)
-        
+
         # Clean text
         text = text.replace("\n", " ").strip()
-        
+
         # Generate embedding
         embedding = self.model.encode(text, show_progress_bar=False)
         return embedding.tolist()
-    
+
     def embed_batch(self, texts: List[str]) -> List[List[float]]:
         """
         Generate embeddings for multiple texts
@@ -164,12 +161,10 @@ class LocalEmbedder(Embedder):
             List of embeddings
         """
         self._ensure_model_loaded()
-        if not self.model:
-            return [self._mock_embed(text) for text in texts]
-        
+
         # Clean texts
         cleaned_texts = [t.replace("\n", " ").strip() for t in texts]
-        
+
         # Generate embeddings
         embeddings = self.model.encode(cleaned_texts, show_progress_bar=False, batch_size=32)
         return embeddings.tolist()

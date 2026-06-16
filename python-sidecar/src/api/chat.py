@@ -11,7 +11,7 @@ import json
 
 from ..db.database import get_db
 
-from ..llm.client import LLMClient, MockLLMClient
+from ..llm.client import LLMClient
 from ..llm.prompts import create_rag_messages, create_simple_messages
 from ..rag.unified_retriever import UnifiedRetriever, normalize_score
 from .settings import load_settings
@@ -22,25 +22,21 @@ router = APIRouter()
 llm_client = None
 
 
-def get_llm_client() -> LLMClient:
-    """Get or create LLM client"""
+def get_llm_client() -> Optional[LLMClient]:
+    """Get or create LLM client. Returns None if not configured."""
     global llm_client
     if llm_client is None:
-        try:
-            saved_settings = load_settings()
-            llm_client = LLMClient(
-                api_key=saved_settings.api_key or None,
-                provider=saved_settings.llm_provider,
-                model=saved_settings.llm_model,
-            )
-            if not llm_client.is_configured():
-                print("Warning: LLM API key not configured, using mock client")
-                llm_client = MockLLMClient()
-            else:
-                print(f"Using {saved_settings.llm_provider} with model {saved_settings.llm_model}")
-        except Exception as e:
-            print(f"Error initializing LLM client: {e}")
-            llm_client = MockLLMClient()
+        saved_settings = load_settings()
+        llm_client = LLMClient(
+            api_key=saved_settings.api_key or None,
+            provider=saved_settings.llm_provider,
+            model=saved_settings.llm_model,
+        )
+        if llm_client.is_configured():
+            print(f"Using {saved_settings.llm_provider} with model {saved_settings.llm_model}")
+        else:
+            print("Warning: LLM API key not configured")
+            llm_client = None
     return llm_client
 
 
@@ -105,6 +101,12 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
     """Send a chat message with optional RAG"""
     try:
         client = get_llm_client()
+        if client is None:
+            raise HTTPException(
+                status_code=503,
+                detail="LLM API key not configured. Please configure an API key in Settings."
+            )
+
         ret = get_retriever()
         ret.ensure_loaded(db_session=db)
 
@@ -130,6 +132,8 @@ async def chat(request: ChatRequest, db: Session = Depends(get_db)):
             sources=sources
         )
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -139,6 +143,12 @@ async def chat_stream(request: ChatRequest, db: Session = Depends(get_db)):
     """Stream a chat response"""
     try:
         client = get_llm_client()
+        if client is None:
+            raise HTTPException(
+                status_code=503,
+                detail="LLM API key not configured. Please configure an API key in Settings."
+            )
+
         ret = get_retriever()
         ret.ensure_loaded(db_session=db)
 
@@ -180,9 +190,10 @@ async def chat_health():
     """Check chat service health"""
     saved_settings = load_settings()
     client = get_llm_client()
+    configured = client is not None
     return {
-        "status": "healthy",
+        "status": "healthy" if configured else "degraded",
         "llm_provider": saved_settings.llm_provider,
         "llm_model": saved_settings.llm_model,
-        "configured": bool(saved_settings.api_key) and client.is_configured()
+        "configured": configured,
     }

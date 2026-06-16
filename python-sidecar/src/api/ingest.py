@@ -5,7 +5,7 @@ Ingest API endpoints
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, BackgroundTasks
 from pydantic import BaseModel
 from typing import Optional, List
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 
@@ -21,17 +21,13 @@ router = APIRouter()
 entity_extractor = None
 
 
-def get_entity_extractor() -> EntityExtractor:
-    """Get or create entity extractor"""
+def get_entity_extractor() -> Optional[EntityExtractor]:
+    """Get or create entity extractor. Returns None if LLM not configured."""
     global entity_extractor
     if entity_extractor is None:
-        try:
-            entity_extractor = EntityExtractor()
-            print("Initialized entity extractor")
-        except Exception as e:
-            print(f"Failed to initialize entity extractor: {e}")
-            from ..kg.extractor import MockEntityExtractor
-            entity_extractor = MockEntityExtractor()
+        entity_extractor = EntityExtractor()
+        if entity_extractor.llm_client is None:
+            print("Entity extractor created but LLM not configured — extraction will be skipped")
     return entity_extractor
 
 
@@ -108,6 +104,9 @@ def extract_entities_background(item_id: str, text: str):
     db_session = SessionLocal()
     try:
         extractor = get_entity_extractor()
+        if extractor is None or extractor.llm_client is None:
+            print(f"Skipping entity extraction for {item_id}: LLM not configured")
+            return
         entities, relations = extractor.extract_from_document(text, item_id)
         
         # Save entities to database
@@ -180,6 +179,7 @@ class IngestResponse(BaseModel):
     content_type: str
     status: str
     created_at: datetime
+    entities_extracted: bool = True
 
 
 class KnowledgeItemResponse(BaseModel):
@@ -212,15 +212,19 @@ async def ingest_knowledge(request: IngestRequest, background_tasks: BackgroundT
     db.commit()
     db.refresh(item)
     
-    # Extract entities in background
-    background_tasks.add_task(extract_entities_background, item.id, request.content)
-    
+    # Extract entities in background if LLM is available
+    extractor = get_entity_extractor()
+    can_extract = extractor is not None and extractor.llm_client is not None
+    if can_extract:
+        background_tasks.add_task(extract_entities_background, item.id, request.content)
+
     return IngestResponse(
         id=item.id,
         title=item.title,
         content_type=item.content_type.value,
         status="success",
-        created_at=item.created_at
+        created_at=item.created_at,
+        entities_extracted=can_extract,
     )
 
 
@@ -264,15 +268,19 @@ async def ingest_file(file: UploadFile = File(...), background_tasks: Background
     db.commit()
     db.refresh(item)
     
-    # Extract entities in background
-    background_tasks.add_task(extract_entities_background, item.id, content_text)
-    
+    # Extract entities in background if LLM is available
+    extractor = get_entity_extractor()
+    can_extract = extractor is not None and extractor.llm_client is not None
+    if can_extract:
+        background_tasks.add_task(extract_entities_background, item.id, content_text)
+
     return IngestResponse(
         id=item.id,
         title=item.title,
         content_type=item.content_type.value,
         status="success",
-        created_at=item.created_at
+        created_at=item.created_at,
+        entities_extracted=can_extract,
     )
 
 
@@ -283,16 +291,57 @@ async def list_items(db: Session = Depends(get_db)):
     return items
 
 
+@router.get("/items/export")
+async def export_items(db: Session = Depends(get_db)):
+    """Export all knowledge items with metadata and chunks"""
+    try:
+        items = db.query(KnowledgeItem).order_by(KnowledgeItem.created_at.desc()).all()
+
+        export_data = {
+            "version": "1.0",
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "item_count": len(items),
+            "items": []
+        }
+
+        for item in items:
+            chunks = db.query(Chunk).filter(Chunk.item_id == item.id).all()
+
+            item_data = {
+                "id": item.id,
+                "title": item.title,
+                "content_type": item.content_type.value,
+                "source_path": item.source_path,
+                "extracted_text": item.extracted_text,
+                "metadata": json.loads(item.metadata_json) if item.metadata_json else {},
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+                "updated_at": item.updated_at.isoformat() if item.updated_at else None,
+                "chunks": [
+                    {
+                        "content": c.content,
+                        "chunk_index": c.chunk_index
+                    }
+                    for c in chunks
+                ]
+            }
+            export_data["items"].append(item_data)
+
+        return export_data
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/items/{item_id}")
 async def get_item(item_id: str, db: Session = Depends(get_db)):
     """Get a knowledge item by ID"""
     item = db.query(KnowledgeItem).filter(KnowledgeItem.id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
-    
+
     # Get associated chunks
     chunks = db.query(Chunk).filter(Chunk.item_id == item_id).all()
-    
+
     return {
         "id": item.id,
         "title": item.title,
@@ -355,47 +404,6 @@ async def bulk_delete_items(request: BulkDeleteRequest, db: Session = Depends(ge
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/items/export")
-async def export_items(db: Session = Depends(get_db)):
-    """Export all knowledge items with metadata and chunks"""
-    try:
-        items = db.query(KnowledgeItem).order_by(KnowledgeItem.created_at.desc()).all()
-        
-        export_data = {
-            "version": "1.0",
-            "exported_at": datetime.utcnow().isoformat(),
-            "item_count": len(items),
-            "items": []
-        }
-        
-        for item in items:
-            chunks = db.query(Chunk).filter(Chunk.item_id == item.id).all()
-            
-            item_data = {
-                "id": item.id,
-                "title": item.title,
-                "content_type": item.content_type.value,
-                "source_path": item.source_path,
-                "extracted_text": item.extracted_text,
-                "metadata": json.loads(item.metadata_json) if item.metadata_json else {},
-                "created_at": item.created_at.isoformat() if item.created_at else None,
-                "updated_at": item.updated_at.isoformat() if item.updated_at else None,
-                "chunks": [
-                    {
-                        "content": c.content,
-                        "chunk_index": c.chunk_index
-                    }
-                    for c in chunks
-                ]
-            }
-            export_data["items"].append(item_data)
-        
-        return export_data
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 class ImportItemRequest(BaseModel):
     """Import item data"""
     id: Optional[str] = None
@@ -445,7 +453,7 @@ async def import_items(request: ImportRequest, db: Session = Depends(get_db)):
                             existing.source_path = item_data.source_path
                             existing.extracted_text = item_data.extracted_text
                             existing.metadata_json = json.dumps(item_data.metadata) if item_data.metadata else None
-                            existing.updated_at = datetime.utcnow()
+                            existing.updated_at = datetime.now(timezone.utc)
                             db.flush()
                             
                             # Delete old chunks

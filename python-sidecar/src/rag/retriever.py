@@ -3,13 +3,13 @@ Retriever for RAG pipeline
 """
 
 from typing import List, Dict, Optional
-from .embedder import Embedder, MockEmbedder
+from .embedder import Embedder
 
 # Try to import ChromaDB, fall back to simple vector store
 try:
     from .vectorstore import VectorStore
     CHROMADB_AVAILABLE = True
-except:
+except Exception:
     CHROMADB_AVAILABLE = False
 
 from .simple_vectorstore import SimpleVectorStore
@@ -26,24 +26,19 @@ class Retriever:
             embedder: Embedding generator
             vector_store: Vector store for embeddings
         """
-        # Use mock embedder if no API key
+        # Use provided embedder or create default
         if embedder:
             self.embedder = embedder
         else:
-            try:
-                self.embedder = Embedder()
-                if not self.embedder.api_key:
-                    self.embedder = MockEmbedder()
-            except:
-                self.embedder = MockEmbedder()
-        
+            self.embedder = Embedder()
+
         # Use provided vector store or create default
         if vector_store:
             self.vector_store = vector_store
         elif CHROMADB_AVAILABLE:
             try:
                 self.vector_store = VectorStore()
-            except:
+            except Exception:
                 self.vector_store = SimpleVectorStore()
         else:
             self.vector_store = SimpleVectorStore()

@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # ChromaDB Settings
     CHROMA_PERSIST_DIR: str = "./chroma_db"
 
+    # Retriever Settings
+    MAX_CHUNKS_LOAD: int = 1000  # Max chunks to load from DB into retriever
+
 
 # Global settings instance
 settings = Settings()

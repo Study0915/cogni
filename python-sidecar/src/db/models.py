@@ -4,11 +4,16 @@ SQLAlchemy models for Cogni
 
 from sqlalchemy import Column, String, Text, DateTime, Enum, Float, Integer, ForeignKey
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 import enum
 
 from .database import Base
+
+
+def _utcnow():
+    """Return current UTC time (replacement for deprecated _utcnow)."""
+    return datetime.now(timezone.utc)
 
 
 class ContentType(str, enum.Enum):
@@ -36,8 +41,8 @@ class KnowledgeItem(Base):
     source_path = Column(String, nullable=True)
     extracted_text = Column(Text, nullable=True)
     metadata_json = Column(Text, nullable=True)  # JSON string
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
 
     # Relationships
     chunks = relationship("Chunk", back_populates="item", cascade="all, delete-orphan")
@@ -65,7 +70,7 @@ class Entity(Base):
     name = Column(String, nullable=False)
     entity_type = Column(String, nullable=False)  # PERSON, CONCEPT, TOOL, METHOD
     mention_count = Column(Integer, default=1)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
     # Relationships
     source_relations = relationship("Relation", foreign_keys="Relation.source_entity_id", back_populates="source_entity")
@@ -81,7 +86,7 @@ class Relation(Base):
     target_entity_id = Column(String, ForeignKey("entities.id"), nullable=False)
     relation_type = Column(String, nullable=False)
     weight = Column(Float, default=1.0)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
     # Relationships
     source_entity = relationship("Entity", foreign_keys=[source_entity_id], back_populates="source_relations")

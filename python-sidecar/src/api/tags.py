@@ -25,10 +25,6 @@ class TagResponse(BaseModel):
     count: int
 
 
-# In-memory tag storage (would be database in production)
-tags_db = {}
-
-
 @router.get("/tags", response_model=List[TagResponse])
 async def get_tags(db: Session = Depends(get_db)):
     """Get all tags"""

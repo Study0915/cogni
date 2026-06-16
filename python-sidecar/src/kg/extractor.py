@@ -5,34 +5,30 @@ Entity and relation extraction from text using LLM
 from typing import List, Dict, Optional, Tuple
 import json
 import re
-from ..llm.client import LLMClient, MockLLMClient
+from ..llm.client import LLMClient
 from ..core.config import settings
 
 
 class EntityExtractor:
     """Extract entities and relations from text using LLM"""
-    
+
     def __init__(self, llm_client: Optional[LLMClient] = None):
         """
         Initialize entity extractor
-        
+
         Args:
             llm_client: LLM client for extraction (optional, creates one if not provided)
         """
         if llm_client:
             self.llm_client = llm_client
         else:
-            try:
-                self.llm_client = LLMClient(
-                    provider=settings.DEFAULT_LLM_PROVIDER,
-                    model=settings.DEFAULT_LLM_MODEL
-                )
-                if not self.llm_client.is_configured():
-                    print("Warning: LLM API key not configured, using mock client for entity extraction")
-                    self.llm_client = MockLLMClient()
-            except Exception as e:
-                print(f"Error initializing LLM client for entity extraction: {e}")
-                self.llm_client = MockLLMClient()
+            self.llm_client = LLMClient(
+                provider=settings.DEFAULT_LLM_PROVIDER,
+                model=settings.DEFAULT_LLM_MODEL
+            )
+            if not self.llm_client.is_configured():
+                print("Warning: LLM API key not configured, entity extraction will be skipped")
+                self.llm_client = None
     
     def extract_entities(self, text: str, max_entities: int = 20) -> List[Dict]:
         """
@@ -47,11 +43,15 @@ class EntityExtractor:
         """
         if not text or len(text.strip()) < 10:
             return []
-        
+
+        if self.llm_client is None:
+            print("Entity extraction skipped: LLM not configured")
+            return []
+
         # Truncate text if too long
         if len(text) > 8000:
             text = text[:8000]
-        
+
         prompt = f"""Extract key entities from the following text. Focus on:
 - PERSON: People's names
 - CONCEPT: Important ideas, theories, methods
@@ -109,11 +109,14 @@ Entities (JSON array):"""
         """
         if not text or len(text.strip()) < 10 or not entities:
             return []
-        
+
+        if self.llm_client is None:
+            return []
+
         # Truncate text if too long
         if len(text) > 8000:
             text = text[:8000]
-        
+
         # Create entity list for prompt
         entity_list = "\n".join([f"- {e['name']} ({e['type']})" for e in entities[:20]])
         
@@ -209,7 +212,7 @@ Relationships (JSON array):"""
                 if json_match:
                     json_str = json_match.group()
                     return json.loads(json_str)
-            except:
+            except Exception:
                 pass
             
             print(f"Failed to parse JSON response: {response[:200]}...")

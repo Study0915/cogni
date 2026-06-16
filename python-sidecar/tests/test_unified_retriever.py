@@ -2,7 +2,21 @@
 
 import pytest
 from unittest.mock import MagicMock, patch
-from src.rag.unified_retriever import UnifiedRetriever
+from src.rag.embedder import MockEmbedder
+
+
+def _make_retriever_with_mock_embedder():
+    """Create a UnifiedRetriever using MockEmbedder (avoids sentence-transformers dependency)."""
+    from src.rag.unified_retriever import UnifiedRetriever
+    from src.rag.retriever import Retriever
+    from src.rag.simple_vectorstore import SimpleVectorStore
+
+    embedder = MockEmbedder(dimension=384)
+    retriever = Retriever(embedder=embedder, vector_store=SimpleVectorStore())
+    instance = UnifiedRetriever.__new__(UnifiedRetriever)
+    instance._retriever = retriever
+    instance._loaded = True
+    return instance
 
 
 class TestUnifiedRetrieverSingleton:
@@ -10,45 +24,37 @@ class TestUnifiedRetrieverSingleton:
 
     def setup_method(self):
         """Reset singleton before each test"""
+        from src.rag.unified_retriever import UnifiedRetriever
         UnifiedRetriever._instance = None
 
+    @patch("src.rag.unified_retriever.UnifiedRetriever.__init__", lambda self: None)
     def test_get_instance_returns_same_object(self):
         """Calling get_instance twice returns the same object"""
+        from src.rag.unified_retriever import UnifiedRetriever
         instance1 = UnifiedRetriever.get_instance()
         instance2 = UnifiedRetriever.get_instance()
         assert instance1 is instance2
 
-    def test_get_instance_creates_embedder(self):
-        """Instance has an embedder attribute"""
-        instance = UnifiedRetriever.get_instance()
+    def test_get_instance_has_required_attributes(self):
+        """Instance has embedder and vector_store attributes"""
+        instance = _make_retriever_with_mock_embedder()
         assert hasattr(instance, 'embedder')
-
-    def test_get_instance_creates_vector_store(self):
-        """Instance has a vector_store attribute"""
-        instance = UnifiedRetriever.get_instance()
         assert hasattr(instance, 'vector_store')
 
 
 class TestUnifiedRetrieverSearch:
     """Test search functionality"""
 
-    def setup_method(self):
-        """Reset singleton before each test"""
-        UnifiedRetriever._instance = None
-
     def test_search_returns_list(self):
         """Search returns a (results, total_count) tuple"""
-        instance = UnifiedRetriever.get_instance()
-        instance._loaded = True  # Skip DB loading
+        instance = _make_retriever_with_mock_embedder()
         results, total = instance.search("test query")
         assert isinstance(results, list)
         assert isinstance(total, int)
 
     def test_search_with_content_type_filter(self):
         """Search filters by content_type when specified"""
-        instance = UnifiedRetriever.get_instance()
-        instance._loaded = True
-        # Add test documents
+        instance = _make_retriever_with_mock_embedder()
         instance.vector_store.add(
             "doc1", "test content", [0.1] * 384,
             {"content_type": "pdf"}
@@ -63,10 +69,8 @@ class TestUnifiedRetrieverSearch:
 
     def test_search_pagination(self):
         """Search respects offset and n_results and returns total count"""
-        instance = UnifiedRetriever.get_instance()
-        instance._loaded = True
+        instance = _make_retriever_with_mock_embedder()
         instance.vector_store.clear()
-        # Add 10 test documents with unique prefix
         import uuid
         prefix = uuid.uuid4().hex[:8]
         for i in range(10):
@@ -74,25 +78,17 @@ class TestUnifiedRetrieverSearch:
                 f"{prefix}_doc{i}", f"pagination test {i}", [0.1 * i] * 384, {"index": str(i)}
             )
         results, total = instance.search("pagination test", n_results=5, offset=0)
-        # Verify page size is respected
         assert len(results) <= 5
-        # Verify total count is at least as many as returned
         assert total >= len(results)
 
 
 class TestUnifiedRetrieverAddDocuments:
     """Test document addition"""
 
-    def setup_method(self):
-        """Reset singleton before each test"""
-        UnifiedRetriever._instance = None
-
     def test_add_documents_increases_count(self):
         """Adding documents increases the count"""
-        instance = UnifiedRetriever.get_instance()
-        instance._loaded = True
+        instance = _make_retriever_with_mock_embedder()
         initial_count = instance.get_count()
-        # Use a unique ID to avoid conflicts with previous test runs
         import uuid
         unique_id = f"test_add_{uuid.uuid4().hex[:8]}"
         instance.add_documents([
@@ -150,20 +146,16 @@ class TestScoreNormalization:
 class TestRelatedEntities:
     """Test related entity retrieval"""
 
-    def setup_method(self):
-        UnifiedRetriever._instance = None
-
     def test_get_related_entities_returns_list(self):
         """get_related_entities returns a list"""
-        instance = UnifiedRetriever.get_instance()
+        instance = _make_retriever_with_mock_embedder()
         result = instance.get_related_entities("nonexistent_id")
         assert isinstance(result, list)
 
     def test_get_related_entities_with_mock_db(self):
         """get_related_entities queries DB for shared entities"""
-        instance = UnifiedRetriever.get_instance()
-        # Mock DB session
+        instance = _make_retriever_with_mock_embedder()
         mock_db = MagicMock()
-        mock_db.query.return_value.filter.return_value.all.return_value = []
+        mock_db.query.return_value.filter.return_value.first.return_value = None
         result = instance.get_related_entities("item123", db_session=mock_db)
         assert isinstance(result, list)

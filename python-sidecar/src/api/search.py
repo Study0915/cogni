@@ -145,8 +145,24 @@ async def search_health():
         }
 
 
+def _compute_text_match_score(query: str, text: str) -> float:
+    """Compute a match score between 0.0 and 1.0 based on actual term overlap."""
+    if not query or not text:
+        return 0.0
+    query_terms = set(query.lower().split())
+    text_lower = text.lower()
+    if not query_terms:
+        return 0.0
+    matched = sum(1 for term in query_terms if term in text_lower)
+    return matched / len(query_terms)
+
+
 def _fallback_text_search(request: SearchRequest, db: Session) -> SearchResponse:
-    """Fallback to database text search when vector search fails"""
+    """Fallback to database text search when vector search fails.
+
+    Scores are based on actual query-term overlap with the matched text,
+    not hardcoded values.
+    """
     try:
         query = f"%{request.query}%"
 
@@ -161,7 +177,8 @@ def _fallback_text_search(request: SearchRequest, db: Session) -> SearchResponse
         results = []
         for chunk in chunks[:request.n_results]:
             item = db.query(KnowledgeItem).filter(KnowledgeItem.id == chunk.item_id).first()
-            normalized = normalize_score(0.5, "text_fallback")
+            raw_score = _compute_text_match_score(request.query, chunk.content)
+            normalized = normalize_score(raw_score, "text_fallback")
             results.append(SearchResult(
                 id=chunk.embedding_id or f"{chunk.item_id}:{chunk.chunk_index}",
                 text=chunk.content[:500],
@@ -183,7 +200,8 @@ def _fallback_text_search(request: SearchRequest, db: Session) -> SearchResponse
             ).limit(request.n_results - len(results)).all()
 
             for item in items:
-                normalized = normalize_score(0.3, "text_fallback")
+                raw_score = _compute_text_match_score(request.query, item.title)
+                normalized = normalize_score(raw_score, "text_fallback")
                 results.append(SearchResult(
                     id=item.id,
                     text=item.extracted_text[:500] if item.extracted_text else "",
