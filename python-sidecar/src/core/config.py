@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # Retriever Settings
     MAX_CHUNKS_LOAD: int = 1000  # Max chunks to load from DB into retriever
 
+    # Chunking Settings
+    CHUNK_SIZE: int = 1000
+    CHUNK_OVERLAP: int = 200
+
 
 # Global settings instance
 settings = Settings()

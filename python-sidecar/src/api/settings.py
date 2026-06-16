@@ -85,6 +85,11 @@ async def update_settings(new_settings: Settings):
                 reset_llm_client()
             except Exception as e:
                 print(f"Could not reset LLM client: {e}")
+            try:
+                from .ingest import reset_entity_extractor
+                reset_entity_extractor()
+            except Exception as e:
+                print(f"Could not reset entity extractor: {e}")
             return {"status": "success", "message": "Settings updated successfully"}
         else:
             raise HTTPException(status_code=500, detail="Failed to save settings")
@@ -104,6 +109,11 @@ async def reset_settings():
                 reset_llm_client()
             except Exception as e:
                 print(f"Could not reset LLM client: {e}")
+            try:
+                from .ingest import reset_entity_extractor
+                reset_entity_extractor()
+            except Exception as e:
+                print(f"Could not reset entity extractor: {e}")
             return {"status": "success", "message": "Settings reset to defaults"}
         else:
             raise HTTPException(status_code=500, detail="Failed to reset settings")

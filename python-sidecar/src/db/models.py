@@ -12,8 +12,8 @@ from .database import Base
 
 
 def _utcnow():
-    """Return current UTC time (replacement for deprecated _utcnow)."""
-    return datetime.now(timezone.utc)
+    """Return current naive UTC time (replacement for deprecated datetime.utcnow)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class ContentType(str, enum.Enum):

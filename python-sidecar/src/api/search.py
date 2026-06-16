@@ -121,7 +121,7 @@ async def search_knowledge(
         )
 
     except Exception as e:
-        print(f"Search error: {e}")
+        print(f"WARNING: Vector search failed ({type(e).__name__}: {e}), falling back to text search")
         # Fallback to database text search
         return _fallback_text_search(request, db)
 
@@ -146,14 +146,18 @@ async def search_health():
 
 
 def _compute_text_match_score(query: str, text: str) -> float:
-    """Compute a match score between 0.0 and 1.0 based on actual term overlap."""
+    """Compute a match score between 0.0 and 1.0 based on actual term overlap.
+
+    Uses word-boundary matching to avoid false positives from substring hits
+    (e.g., 'ai' matching 'said').
+    """
     if not query or not text:
         return 0.0
     query_terms = set(query.lower().split())
-    text_lower = text.lower()
+    text_words = set(text.lower().split())
     if not query_terms:
         return 0.0
-    matched = sum(1 for term in query_terms if term in text_lower)
+    matched = sum(1 for term in query_terms if term in text_words)
     return matched / len(query_terms)
 
 

@@ -92,7 +92,7 @@ async def get_insights_summary(db: Session = Depends(get_db)):
         
     except Exception as e:
         raise HTTPException(
-            status_code=503,
+            status_code=500,
             detail=f"Failed to generate insights summary: {str(e)}"
         )
 
@@ -151,7 +151,7 @@ async def get_knowledge_gaps(db: Session = Depends(get_db)):
         
     except Exception as e:
         raise HTTPException(
-            status_code=503,
+            status_code=500,
             detail=f"Failed to analyze knowledge gaps: {str(e)}"
         )
 
@@ -214,7 +214,7 @@ async def get_recommendations(db: Session = Depends(get_db)):
         
     except Exception as e:
         raise HTTPException(
-            status_code=503,
+            status_code=500,
             detail=f"Failed to generate recommendations: {str(e)}"
         )
 

@@ -11,7 +11,7 @@ import os
 
 from sqlalchemy.orm import Session
 from ..db.database import SessionLocal, get_db
-from ..db.models import KnowledgeItem, Chunk, ContentType, Entity, Relation
+from ..db.models import KnowledgeItem, Chunk, ContentType, Entity, Relation, _utcnow
 from ..kg.extractor import EntityExtractor
 from .chat import get_retriever
 
@@ -31,6 +31,12 @@ def get_entity_extractor() -> Optional[EntityExtractor]:
     return entity_extractor
 
 
+def reset_entity_extractor():
+    """Reset the cached entity extractor so it picks up new settings."""
+    global entity_extractor
+    entity_extractor = None
+
+
 def map_content_type(content_type: str) -> ContentType:
     """Map parser/API content type strings to database enum values."""
     content_type_map = {
@@ -44,8 +50,16 @@ def map_content_type(content_type: str) -> ContentType:
     return content_type_map.get(content_type, ContentType.MARKDOWN)
 
 
-def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> List[str]:
-    """Split plain API text into RAG chunks."""
+def chunk_text(text: str, chunk_size: Optional[int] = None, overlap: Optional[int] = None) -> List[str]:
+    """Split plain API text into RAG chunks.
+
+    Uses configured chunk_size/overlap from settings when not explicitly provided.
+    """
+    from ..core.config import settings
+    if chunk_size is None:
+        chunk_size = settings.CHUNK_SIZE
+    if overlap is None:
+        overlap = settings.CHUNK_OVERLAP
     if not text:
         return []
     if len(text) <= chunk_size:
@@ -70,7 +84,7 @@ def persist_chunks_and_index(
     chunks: List[str],
     metadata: Optional[dict] = None,
 ):
-    """Persist chunks to SQLite and add them to the retriever index."""
+    """Persist chunks to SQLite. Returns documents for indexing (caller should index after commit)."""
     if not chunks and item.extracted_text:
         chunks = chunk_text(item.extracted_text)
 
@@ -94,7 +108,11 @@ def persist_chunks_and_index(
                 "chunk_index": index,
             },
         })
+    return documents
 
+
+def index_documents(documents: List[dict]):
+    """Add documents to the retriever index. Call AFTER db.commit()."""
     if documents:
         get_retriever().add_documents(documents)
 
@@ -208,10 +226,11 @@ async def ingest_knowledge(request: IngestRequest, background_tasks: BackgroundT
     )
     db.add(item)
     db.flush()
-    persist_chunks_and_index(db, item, chunk_text(request.content), metadata)
+    documents = persist_chunks_and_index(db, item, chunk_text(request.content), metadata)
     db.commit()
     db.refresh(item)
-    
+    index_documents(documents)
+
     # Extract entities in background if LLM is available
     extractor = get_entity_extractor()
     can_extract = extractor is not None and extractor.llm_client is not None
@@ -264,10 +283,11 @@ async def ingest_file(file: UploadFile = File(...), background_tasks: Background
     )
     db.add(item)
     db.flush()
-    persist_chunks_and_index(db, item, chunks, metadata)
+    documents = persist_chunks_and_index(db, item, chunks, metadata)
     db.commit()
     db.refresh(item)
-    
+    index_documents(documents)
+
     # Extract entities in background if LLM is available
     extractor = get_entity_extractor()
     can_extract = extractor is not None and extractor.llm_client is not None
@@ -453,7 +473,7 @@ async def import_items(request: ImportRequest, db: Session = Depends(get_db)):
                             existing.source_path = item_data.source_path
                             existing.extracted_text = item_data.extracted_text
                             existing.metadata_json = json.dumps(item_data.metadata) if item_data.metadata else None
-                            existing.updated_at = datetime.now(timezone.utc)
+                            existing.updated_at = _utcnow()
                             db.flush()
                             
                             # Delete old chunks

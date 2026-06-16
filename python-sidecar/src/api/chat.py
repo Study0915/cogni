@@ -180,7 +180,9 @@ async def chat_stream(request: ChatRequest, db: Session = Depends(get_db)):
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
         
         return StreamingResponse(generate(), media_type="text/event-stream")
-        
+
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

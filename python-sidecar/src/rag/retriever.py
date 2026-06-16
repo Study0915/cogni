@@ -9,7 +9,7 @@ from .embedder import Embedder
 try:
     from .vectorstore import VectorStore
     CHROMADB_AVAILABLE = True
-except Exception:
+except ImportError:
     CHROMADB_AVAILABLE = False
 
 from .simple_vectorstore import SimpleVectorStore

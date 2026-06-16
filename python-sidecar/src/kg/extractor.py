@@ -221,10 +221,11 @@ Relationships (JSON array):"""
 
 class MockEntityExtractor(EntityExtractor):
     """Mock entity extractor for testing"""
-    
+
     def __init__(self):
-        self.llm_client = MockLLMClient()
-    
+        from unittest.mock import MagicMock
+        self.llm_client = MagicMock()
+
     def extract_entities(self, text: str, max_entities: int = 20) -> List[Dict]:
         """Return mock entities"""
         return [

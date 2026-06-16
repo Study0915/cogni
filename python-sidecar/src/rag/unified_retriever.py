@@ -59,10 +59,9 @@ class UnifiedRetriever:
             return
         if db_session is not None:
             self._load_from_db(db_session)
-            self._loaded = True
 
     def _load_from_db(self, db):
-        """Load chunks from SQLite into the retriever"""
+        """Load chunks from SQLite into the retriever. Sets _loaded=True on success."""
         try:
             from ..db.models import KnowledgeItem, Chunk
             from ..core.config import settings
@@ -88,8 +87,10 @@ class UnifiedRetriever:
                     })
                 self._retriever.add_documents(documents)
                 print(f"UnifiedRetriever: loaded {len(documents)} chunks from DB")
+            self._loaded = True
         except Exception as e:
             print(f"UnifiedRetriever: failed to load from DB: {e}")
+            # Do NOT set _loaded=True — allow retry on next call
 
     def search(
         self,

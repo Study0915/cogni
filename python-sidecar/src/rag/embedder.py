@@ -124,11 +124,13 @@ class LocalEmbedder(Embedder):
             print(f"Loaded local embedding model: {self.model_name} (dimension: {self.dimension})")
             self._model_loaded = True
         except ImportError:
+            self._model_loaded = True  # Prevent retry on every call
             raise RuntimeError(
                 "sentence-transformers is not installed. "
                 "Install it with: pip install sentence-transformers"
             )
         except Exception as e:
+            self._model_loaded = True  # Prevent retry on every call
             raise RuntimeError(f"Failed to load local embedding model '{self.model_name}': {e}")
 
     def embed(self, text: str) -> List[float]:
@@ -172,23 +174,6 @@ class LocalEmbedder(Embedder):
     def get_embedding_dimension(self) -> int:
         """Get the dimension of embeddings"""
         return self.dimension or 384
-    
-    def _mock_embed(self, text: str) -> List[float]:
-        """Generate a mock embedding (fallback)"""
-        import hashlib
-        
-        # Create a deterministic but pseudo-random embedding from text
-        hash_bytes = hashlib.sha256(text.encode()).digest()
-        
-        # Repeat hash to fill dimension
-        embedding = []
-        for i in range(self.dimension or 384):
-            byte_idx = i % len(hash_bytes)
-            # Normalize to [-1, 1]
-            value = (hash_bytes[byte_idx] / 127.5) - 1.0
-            embedding.append(value)
-        
-        return embedding
 
 
 class MockEmbedder(Embedder):
