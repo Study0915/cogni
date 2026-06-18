@@ -29,7 +29,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ```bash
 # 克隆项目
-git clone https://github.com/yourusername/cogni.git
+git clone https://github.com/Study0915/cogni.git
 cd cogni
 
 # 安装前端依赖

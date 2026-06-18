@@ -44,7 +44,7 @@ Cogni 是一个稳定、可信、可打包交付的本地知识中枢 MVP。已�
 
 1. 克隆仓库：
    ```bash
-   git clone https://github.com/yourusername/cogni.git
+   git clone https://github.com/Study0915/cogni.git
    cd cogni
    ```
 
@@ -93,12 +93,12 @@ npm test -- --run
 # 参考 docs/ops/windows-smoke-checklist.md
 ```
 
-### 性能指标
+### 性能指标（目标）
 
-- 搜索响应时间：< 500ms
-- 聊天流式响应延迟：< 100ms
-- 图谱加载时间：< 2s
-- 启动时间：< 5s
+- 搜索响应时间：< 500ms（目标）
+- 聊天流式响应延迟：< 100ms（目标）
+- 图谱加载时间：< 2s（目标）
+- 启动时间：< 5s（目标）
 
 ## 项目结构
 

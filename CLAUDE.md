@@ -176,6 +176,18 @@ npm run tauri build
 4. 用户可见状态有清晰提示
 5. 必要文档已同步更新
 
+## 相关文档
+
+- 设计文档：`docs/superpowers/specs/2026-06-15-cogni-productization-design.md`
+- 实施计划：`docs/superpowers/plans/2026-06-15-cogni-productization.md`
+- 进度账本：`docs/sdd/progress.md`
+- 项目状态：`docs/status/project-status.md`
+- 版本更新记录：`docs/changelog/CHANGELOG.md`
+- 开发指南：`docs/development/development-guide.md`
+- 运维文档：`docs/ops/`
+- CLAUDE.md 更新设计：`docs/superpowers/specs/2026-06-18-claude-md-update-design.md`
+- CLAUDE.md 更新计划：`docs/superpowers/plans/2026-06-18-claude-md-update.md`
+
 ## 回复风格
 
 - 默认使用中文
