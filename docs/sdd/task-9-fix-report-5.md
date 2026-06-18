@@ -10,7 +10,7 @@
 - Backend tests: 110 passed, 2 warnings (pytest, duration 10.55s)
 
 ## Commits
-- d012d59 fix: clean .git/sdd/, correct warning counts, update progress ledger
+- df10f72 fix: clean .git/sdd/, correct warning counts, update progress ledger
 
 ## Concerns
 - The `python-sidecar/chroma_db/` and `python-sidecar/cogni.db` files remain modified in the working tree. These are runtime data files and should NOT be committed per CLAUDE.md guidelines.
