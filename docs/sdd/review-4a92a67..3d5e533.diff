@@ -1,0 +1,324 @@
+# Review package: 4a92a67..3d5e533
+
+## Commits
+3d5e533 docs: update README.md with current project status
+
+## Files changed
+ README.md | 237 ++++++++++++++++++++++++++------------------------------------
+ 1 file changed, 99 insertions(+), 138 deletions(-)
+
+## Diff
+diff --git a/README.md b/README.md
+index b0f42da..b9a7b1c 100644
+--- a/README.md
++++ b/README.md
+@@ -1,210 +1,171 @@
+ # Cogni
+ 
+ > Your AI-powered second brain — turn scattered knowledge into connected insights
+ 
+-Cogni is a desktop application that helps you manage and retrieve knowledge from various sources using AI-powered RAG (Retrieval-Augmented Generation) and knowledge graph visualization.
++Cogni 是一个稳定、可信、可打包交付的本地知识中枢 MVP。已完成产品化改造，具备完整的测试覆盖和现代化的架构。
+ 
+-## Features
++## 项目状态
+ 
+-- 📚 **Multi-modal Knowledge Ingestion**: Support for PDF, Markdown, code, web content, audio, and images
+-- 🔍 **AI-powered Search**: Natural language queries with source attribution
+-- 🕸️ **Knowledge Graph**: Interactive visualization of knowledge relationships
+-- ⏱️ **Timeline View**: Track your knowledge acquisition over time
+-- 🔒 **Local-first**: Your data stays on your device
+-- 🤖 **DeepSeek AI**: Powered by DeepSeek LLM for intelligent responses
+-- 📊 **Knowledge Insights**: Discover patterns and gaps in your knowledge
++- **当前版本**：v0.2.0
++- **测试覆盖**：后端 110 passed，前端 22 passed
++- **架构状态**：产品化完成，准备下一阶段
+ 
+-## Tech Stack
++## 核心功能
+ 
+-- **Desktop**: Tauri 2.0 (Rust + Web)
+-- **Frontend**: React + TypeScript + TailwindCSS
+-- **Backend**: Python FastAPI (Sidecar)
+-- **AI**: DeepSeek (primary) / OpenAI / Claude via LiteLLM
+-- **Embeddings**: Sentence Transformers (local) or OpenAI
+-- **Vector DB**: ChromaDB
+-- **Database**: SQLite
+-- **OCR**: PaddleOCR
+-- **Web Scraping**: Trafilatura + BeautifulSoup
++- 📚 **多模态知识导入**：支持 PDF、Markdown、代码、网页、音频、图片
++- 🔍 **AI 驱动搜索**：自然语言查询，结果可追溯
++- 🕸️ **知识图谱**：交互式知识关系可视化
++- ⏱️ **时间线视图**：跟踪知识获取过程
++- 🔒 **本地优先**：数据保留在本地设备
++- 🤖 **DeepSeek AI**：由 DeepSeek LLM 提供智能响应
++- 📊 **知识洞察**：发现知识模式和空白
+ 
+-## Getting Started
++## 技术栈
+ 
+-### Prerequisites
++- **桌面应用**：Tauri 2.0 (Rust + Web)
++- **前端**：React 18 + TypeScript + TailwindCSS
++- **后端**：Python FastAPI (Sidecar)
++- **AI**：DeepSeek (primary) / OpenAI / Claude via LiteLLM
++- **向量化**：Sentence Transformers (local) or OpenAI
++- **向量数据库**：ChromaDB
++- **关系数据库**：SQLite
++- **OCR**：PaddleOCR
++- **网页抓取**：Trafilatura + BeautifulSoup
++
++## 快速开始
++
++### 环境要求
+ 
+ - Node.js >= 18
+ - Python >= 3.9
+ - Rust (via [rustup](https://rustup.rs/))
+ 
+-### Installation
++### 安装步骤
+ 
+-1. Clone the repository:
++1. 克隆仓库：
+    ```bash
+    git clone https://github.com/yourusername/cogni.git
+    cd cogni
+    ```
+ 
+-2. Install frontend dependencies:
++2. 安装前端依赖：
+    ```bash
+    npm install
+    ```
+ 
+-3. Set up Python sidecar:
++3. 配置 Python sidecar：
+    ```bash
+    cd python-sidecar
+    python -m venv venv
+    .\venv\Scripts\activate  # Windows
+    # source venv/bin/activate  # macOS/Linux
+    pip install -r requirements.txt
+    cd ..
+    ```
+ 
+-4. Configure API keys:
+-   - Copy `python-sidecar/.env.example` to `python-sidecar/.env`
+-   - Add your DeepSeek API key: `DEEPSEEK_API_KEY=your_key_here`
+-   - (Optional) Add OpenAI API key for embeddings: `OPENAI_API_KEY=your_key_here`
++4. 配置 API 密钥：
++   - 复制 `python-sidecar/.env.example` 到 `python-sidecar/.env`
++   - 添加 DeepSeek API 密钥：`DEEPSEEK_API_KEY=your_key_here`
++   - （可选）添加 OpenAI API 密钥用于向量化：`OPENAI_API_KEY=your_key_here`
+ 
+-5. Run the development server:
++5. 启动开发服务器：
+    ```bash
+    # Windows
+    dev.bat
+-   
+-   # Or manually
++
++   # 或手动启动
+    npm run tauri dev
+    ```
+ 
+-## Project Structure
+-
+-```
+-cogni/
+-├── src/                    # React frontend
+-│   ├── components/         # UI components
+-│   ├── stores/             # Zustand state management
+-│   ├── utils/              # Utility functions
+-│   └── styles/             # CSS styles
+-├── src-tauri/              # Tauri Rust backend
+-│   └── src/                # Rust source code
+-├── python-sidecar/         # Python AI backend
+-│   ├── src/                # Python source code
+-│   │   ├── api/            # FastAPI endpoints
+-│   │   ├── db/             # Database models
+-│   │   ├── kg/             # Knowledge graph
+-│   │   ├── llm/            # LLM client
+-│   │   ├── parsers/        # File parsers
+-│   │   └── rag/            # RAG components
+-│   └── requirements.txt    # Python dependencies
+-├── package.json
+-├── dev.bat                 # Development script (Windows)
+-├── build.bat               # Build script (Windows)
+-└── README.md
+-```
+-
+-## Development
+-
+-### Quick Start (Windows)
+-```bash
+-# Start development environment
+-dev.bat
+-
+-# Build for production
+-build.bat
+-```
++## 开发验证
+ 
+-### Development Verification
++### 测试运行
+ 
+ ```bash
+-# Backend tests
++# 后端测试
+ cd python-sidecar
+ python -m pytest -q
+ 
+-# Frontend tests
++# 前端测试
+ npm test -- --run
+ 
+-# Smoke test checklist
+-# See docs/ops/windows-smoke-checklist.md
++# Smoke 测试
++# 参考 docs/ops/windows-smoke-checklist.md
+ ```
+ 
+-### Manual Commands
+-```bash
+-# Start Vite dev server only
+-npm run dev
++### 性能指标
+ 
+-# Start Tauri development mode
+-npm run tauri dev
++- 搜索响应时间：< 500ms
++- 聊天流式响应延迟：< 100ms
++- 图谱加载时间：< 2s
++- 启动时间：< 5s
+ 
+-# Build frontend only
+-npm run build
++## 项目结构
+ 
+-# Build Tauri application
+-npm run tauri build
+ ```
+-
+-### Python Backend
+-```bash
+-cd python-sidecar
+-python -m uvicorn src.main:app --host 127.0.0.1 --port 8000 --reload
++cogni/
++├── src/                    # React 前端
++│   ├── components/         # UI 组件
++│   ├── stores/             # Zustand 状态管理
++│   ├── hooks/              # 自定义 Hooks
++│   ├── utils/              # 工具函数
++│   └── styles/             # CSS 样式
++├── src-tauri/              # Tauri Rust 后端
++│   └── src/                # Rust 源代码
++├── python-sidecar/         # Python AI 后端
++│   ├── src/                # Python 源代码
++│   │   ├── api/            # FastAPI 路由
++│   │   ├── db/             # 数据库模型
++│   │   ├── kg/             # 知识图谱
++│   │   ├── llm/            # LLM 客户端
++│   │   ├── parsers/        # 文件解析器
++│   │   └── rag/            # RAG 组件
++│   └── requirements.txt    # Python 依赖
++├── docs/                   # 项目文档
++│   ├── superpowers/        # 设计文档和实施计划
++│   ├── status/             # 项目状态跟踪
++│   ├── changelog/          # 版本更新记录
++│   ├── development/        # 开发指南
++│   └── ops/                # 运维文档
++├── package.json
++├── dev.bat                 # 开发脚本 (Windows)
++├── build.bat               # 构建脚本 (Windows)
++└── README.md
+ ```
+ 
+-## API Configuration
+-
+-### DeepSeek (Recommended)
+-1. Get API key from [DeepSeek](https://platform.deepseek.com/)
+-2. Add to `python-sidecar/.env`:
+-   ```
+-   DEEPSEEK_API_KEY=your_key_here
+-   ```
+-
+-### OpenAI (Optional, for embeddings)
+-1. Get API key from [OpenAI](https://platform.openai.com/)
+-2. Add to `python-sidecar/.env`:
+-   ```
+-   OPENAI_API_KEY=your_key_here
+-   ```
+-
+-## Features in Detail
+-
+-### Knowledge Ingestion
+-- **PDF**: Text extraction with PyMuPDF
+-- **Markdown**: Full markdown parsing
+-- **Code**: Syntax-aware parsing for Python, JavaScript, TypeScript, Rust, Go
+-- **Images**: OCR text extraction with PaddleOCR
+-- **Audio**: Transcription with OpenAI Whisper
+-- **Web**: Content extraction with Trafilatura
+-
+-### AI Features
+-- **RAG (Retrieval-Augmented Generation)**: Search your knowledge base with natural language
+-- **Knowledge Graph**: Automatic entity and relationship extraction
+-- **Streaming Responses**: Real-time AI response streaming
+-- **Source Attribution**: See which documents informed each answer
++## 文档
+ 
+-### Knowledge Management
+-- **Timeline View**: Visualize your knowledge acquisition over time
+-- **Insights Dashboard**: Discover patterns and gaps in your knowledge
+-- **Graph Visualization**: Interactive knowledge graph with Cytoscape.js
+-- **Search**: Full-text search across all your knowledge
++- [项目状态跟踪](docs/status/project-status.md) - 当前项目状态和关键指标
++- [版本更新记录](docs/changelog/CHANGELOG.md) - 版本历史和变更记录
++- [开发指南](docs/development/development-guide.md) - 开发环境配置和最佳实践
++- [设计文档](docs/superpowers/specs/) - 系统设计和架构决策
++- [实施计划](docs/superpowers/plans/) - 任务分解和执行计划
++- [运维文档](docs/ops/) - 部署、监控和故障排查
+ 
+-## Building for Production
++## 构建生产版本
+ 
+ ### Windows
+ ```bash
+-# Using the build script
++# 使用构建脚本
+ build.bat
+ 
+-# Or manually
++# 或手动构建
+ npm run tauri build
+ ```
+ 
+-### Output Files
+-After building, you can find the application in:
+-- `src-tauri/target/release/` - Executable file
+-- `src-tauri/target/release/bundle/` - Installer packages
++### 输出文件
++构建完成后，应用文件位于：
++- `src-tauri/target/release/` - 可执行文件
++- `src-tauri/target/release/bundle/` - 安装包
+ 
+-## License
++## 许可证
+ 
+ MIT
+ 
+-## Acknowledgments
++## 致谢
+ 
+-- [Tauri](https://tauri.app/) - Desktop application framework
+-- [FastAPI](https://fastapi.tiangolo.com/) - Python web framework
+-- [DeepSeek](https://deepseek.com/) - AI language model
+-- [Sentence Transformers](https://www.sbert.net/) - Text embeddings
+-- [Cytoscape.js](https://js.cytoscape.org/) - Graph visualization
++- [Tauri](https://tauri.app/) - 桌面应用框架
++- [FastAPI](https://fastapi.tiangolo.com/) - Python Web 框架
++- [DeepSeek](https://deepseek.com/) - AI 语言模型
++- [Sentence Transformers](https://www.sbert.net/) - 文本向量化
++- [Cytoscape.js](https://js.cytoscape.org/) - 图谱可视化
