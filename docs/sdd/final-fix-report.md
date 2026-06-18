@@ -29,7 +29,7 @@
 
 ## Commits
 
-- (pending) `docs: fix cross-document inconsistencies from final review`
+- 18dbba7 `docs: fix cross-document inconsistencies from final review`
 
 ## Concerns
 

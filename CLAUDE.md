@@ -7,7 +7,9 @@
 1. `README.md`
 2. `docs/superpowers/specs/2026-06-15-cogni-productization-design.md`
 3. `docs/superpowers/plans/2026-06-15-cogni-productization.md`
-4. 你要改动的入口文件和对应测试
+4. `docs/superpowers/specs/2026-06-18-claude-md-update-design.md`
+5. `docs/superpowers/plans/2026-06-18-claude-md-update.md`
+6. 你要改动的入口文件和对应测试
 
 如果设计文档、实施计划和代码现状冲突，以代码现状为准，但必须先把冲突记录到你的回复里，再动手实现。
 

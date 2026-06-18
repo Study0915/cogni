@@ -228,7 +228,7 @@ git commit -m "docs: update architecture principles with completion status"
 
 - 后端测试：110 passed
 - 前端测试：22 passed
-- 集成测试：核心链路 100% 覆盖
+- 集成测试：核心链路 100% 覆盖（目标，待验证）
 
 ### 性能指标
 
@@ -968,7 +968,7 @@ git commit -m "docs: update README.md with current project status"
 
 - 后端测试：110 passed ✅
 - 前端测试：22 passed ✅
-- 集成测试：核心链路 100% 覆盖 ✅
+- 集成测试：核心链路 100% 覆盖（目标，待验证）
 
 #### 性能指标
 
@@ -1107,7 +1107,7 @@ Duration  3.23s
 
 - 后端测试：110 passed ✅
 - 前端测试：22 passed ✅
-- 集成测试：核心链路 100% 覆盖 ✅
+- 集成测试：核心链路 100% 覆盖（目标，待验证）
 
 #### 架构改进 ✅
 
