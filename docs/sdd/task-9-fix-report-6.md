@@ -10,7 +10,7 @@
 - Backend tests: 110 passed, 2 warnings (pytest)
 
 ## Commits
-- abed370 fix: correct commit hash, clean .git/sdd/, remove debug commit from progress
+- 7de9cee fix: correct commit hash, clean .git/sdd/, remove debug commit from progress
 
 ## Concerns
 - `python-sidecar/chroma_db/` and `python-sidecar/cogni.db` remain modified in the working tree. These are runtime data files and should NOT be committed per CLAUDE.md guidelines.
