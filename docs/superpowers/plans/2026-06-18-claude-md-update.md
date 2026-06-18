@@ -1210,10 +1210,3 @@ Expected: 推送成功
 - ✅ 任务分解详细，可直接实施
 - ✅ 时间规划合理（1-2周短期迭代）
 
-Plan complete and saved to `docs/superpowers/plans/2026-06-18-claude-md-update.md`. Two execution options:
-
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
-
-**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
-
-**Which approach?**
